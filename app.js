@@ -899,12 +899,20 @@ async function playGame(door) {
 
 function playLiveVideo(door) {
   const frame = document.createElement("iframe");
+
   frame.className = "screen-live";
   frame.title = `YouTube livestream for door ${door.day}`;
-  frame.allow = "autoplay; encrypted-media; picture-in-picture";
+
+  frame.allow =
+    "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+
   frame.allowFullscreen = true;
   frame.referrerPolicy = "strict-origin-when-cross-origin";
-  frame.src = `https://www.youtube.com/embed/${encodeURIComponent(door.videoId)}?autoplay=1&mute=1&controls=0&playsinline=1`;
+
+  frame.src =
+    `https://www.youtube.com/embed/${encodeURIComponent(door.videoId)}` +
+    "?autoplay=1&mute=1&controls=0&playsinline=1";
+
   screenLive = frame;
   crtScreen.append(frame);
   showStatus("");
