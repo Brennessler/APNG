@@ -9,8 +9,10 @@
  */
 
 import { TILE_SIZE, GRAVITY, MAX_FALL_SPEED } from './constants.js';
-import { drawEnemyGround, drawEnemyJump } from './sprites.js';
+import { drawEnemyGround, drawEnemyJump, drawEnemyScared } from './sprites.js';
 import { playStomp } from './audio.js';
+
+const SCARED_SPEED_MULTIPLIER = 1.5;
 
 // ---------------------------------------------------------------------------
 // Base Enemy class
@@ -23,7 +25,8 @@ export class Enemy {
    * @param {number} w  Width  (pixel)
    * @param {number} h  Height (pixel)
    */
-  constructor(x, y, w, h, variant = 'cart') {
+  constructor(x, y, w, h, variant = 'cart', startTime = 0, currentTime = 0,
+              appearance = 0) {
     this.x = x;
     this.y = y;
     this.vx = 0;
@@ -31,15 +34,34 @@ export class Enemy {
     this.w = w;
     this.h = h;
     this.variant = variant;
+    this.appearance = appearance;
+    this._startDelayRemaining = Math.max(0,
+      (Number.isFinite(startTime) ? startTime : 0) -
+      (Number.isFinite(currentTime) ? currentTime : 0));
     /** @type {boolean} */
     this.alive = true;
     this._squishTimer = 0;  // death animation
+    this._scared = false;
+    this._scaredAnimationTime = 0;
   }
 
   get right()   { return this.x + this.w; }
   get bottom()  { return this.y + this.h; }
   get centerX() { return this.x + this.w / 2; }
   get centerY() { return this.y + this.h / 2; }
+
+  _activeDelta(dt) {
+    if (this._startDelayRemaining <= 0) return dt;
+    const waiting = Math.min(dt, this._startDelayRemaining);
+    this._startDelayRemaining -= waiting;
+    return dt - waiting;
+  }
+
+  scare() {
+    if (this._scared) return;
+    this._scared = true;
+    this._scaredAnimationTime = 0;
+  }
 
   /**
    * Horizontal tile collision.
@@ -144,8 +166,10 @@ export class GroundEnemy extends Enemy {
    * @param {number} y        World Y
    * @param {number} [speed]  Walk speed in px/s
    */
-  constructor(x, y, speed = 80, variant = 'cart', patrol = null) {
-    super(x, y, Math.round(TILE_SIZE * 0.9), Math.round(TILE_SIZE * 0.8), variant);
+  constructor(x, y, speed = 80, variant = 'cart', patrol = null, appearance = 0,
+              startTime = 0, currentTime = 0) {
+    super(x, y, Math.round(TILE_SIZE * 1.15), Math.round(TILE_SIZE * 1.04),
+      variant, startTime, currentTime, appearance);
     this.vx = speed;
     this._speed = speed;
     this._patrolMin = patrol ? patrol[0] * TILE_SIZE : null;
@@ -154,19 +178,29 @@ export class GroundEnemy extends Enemy {
     this._walkFrame = 0;
   }
 
+  scare() {
+    if (this._scared) return;
+    super.scare();
+    this._speed *= SCARED_SPEED_MULTIPLIER;
+    this.vx = (Math.sign(this.vx) || 1) * this._speed;
+  }
+
   /**
    * @param {number} dt
    * @param {import('./level.js').Level} level
    */
   update(dt, level) {
     if (!this.alive) return;
+    const activeDt = this._activeDelta(dt);
+    if (activeDt <= 0) return;
+    if (this._scared) this._scaredAnimationTime += activeDt;
 
     // Gravity
-    this.vy += GRAVITY * dt;
+    this.vy += GRAVITY * activeDt;
     if (this.vy > MAX_FALL_SPEED) this.vy = MAX_FALL_SPEED;
 
     // Move X
-    this.x += this.vx * dt;
+    this.x += this.vx * activeDt;
     this._resolveX(level);
 
     if (this._patrolMin !== null && this._patrolMax !== null) {
@@ -187,11 +221,11 @@ export class GroundEnemy extends Enemy {
     }
 
     // Move Y
-    this.y += this.vy * dt;
+    this.y += this.vy * activeDt;
     this._resolveY(level);
 
     // Walk animation
-    this._walkTimer += dt;
+    this._walkTimer += activeDt;
     if (this._walkTimer > 0.2) {
       this._walkTimer = 0;
       this._walkFrame = 1 - this._walkFrame;
@@ -201,8 +235,13 @@ export class GroundEnemy extends Enemy {
   /** @param {CanvasRenderingContext2D} ctx */
   draw(ctx) {
     if (!this.alive) return;
+    if (this._scared) {
+      drawEnemyScared(ctx, this.x, this.y, this.w, this.h,
+        Math.floor(this._scaredAnimationTime * 12) % 4, this.vx < 0, this.appearance);
+      return;
+    }
     drawEnemyGround(ctx, this.x, this.y, this.w, this.h,
-                    this._walkFrame, this.vx < 0, this.variant);
+                    this._walkFrame, this.vx < 0, this.appearance);
   }
 }
 
@@ -214,13 +253,19 @@ export class JumpEnemy extends Enemy {
   /**
    * @param {number} x
    * @param {number} y
+   * @param {object|null} [autoJump]
    */
-  constructor(x, y, variant = 'package') {
-    super(x, y, Math.round(TILE_SIZE * 0.8), Math.round(TILE_SIZE * 0.75), variant);
+  constructor(x, y, variant = 'package', autoJump = null, startTime = 0, currentTime = 0,
+              jumpForce = -480, jumpInterval = 1.2, appearance = 0) {
+    super(x, y, Math.round(TILE_SIZE * 1.03), Math.round(TILE_SIZE * 0.97),
+      variant, startTime, currentTime, appearance);
     this._onGround = false;
     this._jumpTimer = 0;
-    this._jumpInterval = 1.2;  // jump every 1.2 s
-    this._jumpForce = -480;
+    this._jumpInterval = jumpInterval;
+    this._jumpForce = jumpForce;
+    this.autoJump = autoJump;
+    this._scriptedJumpPending = false;
+    this._scriptedJumpCount = 0;
   }
 
   /**
@@ -229,30 +274,68 @@ export class JumpEnemy extends Enemy {
    */
   update(dt, level) {
     if (!this.alive) return;
+    const activeDt = this._activeDelta(dt);
+    if (activeDt <= 0) return;
+    if (this._scared) this._scaredAnimationTime += activeDt;
 
     // Gravity
-    this.vy += GRAVITY * dt;
+    this.vy += GRAVITY * activeDt;
     if (this.vy > MAX_FALL_SPEED) this.vy = MAX_FALL_SPEED;
 
-    // Auto-jump timer
-    this._jumpTimer += dt;
-    if (this._onGround && this._jumpTimer >= this._jumpInterval) {
+    // Scripted jumps are triggered by a level-specific sequence zone.
+    this._jumpTimer += activeDt;
+    if (this.autoJump && this._scriptedJumpPending && this._onGround) {
+      this._scriptedJumpPending = false;
+      this._scriptedJumpCount += 1;
+      this.vy = this.autoJump.jumpForce ?? this._jumpForce;
+      this._onGround = false;
+      this._jumpTimer = 0;
+    } else if (!this.autoJump && this._onGround && this._jumpTimer >= this._jumpInterval) {
       this.vy = this._jumpForce;
       this._onGround = false;
       this._jumpTimer = 0;
     }
 
     // Move Y
-    this.y += this.vy * dt;
+    this.y += this.vy * activeDt;
     this._onGround = this._resolveY(level);
 
     // Small horizontal drift toward spawn — keep it simple: no drift
   }
 
+  triggerJump() {
+    if (!this.autoJump || this._scriptedJumpPending) return;
+    if (!this._onGround) {
+      this._scriptedJumpPending = true;
+      return;
+    }
+    this._scriptedJumpCount += 1;
+    this.vy = this.autoJump.jumpForce ?? this._jumpForce;
+    this._onGround = false;
+    this._jumpTimer = 0;
+  }
+
+  scare() {
+    if (this._scared) return;
+    super.scare();
+    this._jumpInterval /= SCARED_SPEED_MULTIPLIER;
+  }
+
   /** @param {CanvasRenderingContext2D} ctx */
   draw(ctx) {
     if (!this.alive) return;
-    drawEnemyJump(ctx, this.x, this.y, this.w, this.h, !this._onGround, this.variant);
+    if (this._scared) {
+      drawEnemyScared(ctx, this.x, this.y, this.w, this.h,
+        Math.floor(this._scaredAnimationTime * 12) % 4, false, this.appearance);
+      return;
+    }
+    let frame;
+    if (this._onGround) {
+      frame = this._jumpTimer < 0.75 ? 5 : this._jumpTimer >= this._jumpInterval - 0.15 ? 1 : 0;
+    } else {
+      frame = this.vy < -220 ? 2 : this.vy < 80 ? 3 : 4;
+    }
+    drawEnemyJump(ctx, this.x, this.y, this.w, this.h, frame);
   }
 }
 
@@ -268,14 +351,21 @@ export class JumpEnemy extends Enemy {
  * @param {number} desc.y      Tile row
  * @param {number} [desc.speed]
  * @param {[number, number]} [desc.patrol] Inclusive tile bounds for ground enemies
+ * @param {number} [appearance] Row in the walking spritesheet
+ * @param {number|null} [levelIndex] Level-specific jump settings are enabled only on level 4.
  * @returns {Enemy}
  */
-export function createEnemy(desc) {
+export function createEnemy(desc, appearance = 0, currentTime = 0, levelIndex = null) {
   const wx = desc.x * TILE_SIZE;
   const wy = desc.y * TILE_SIZE;
+  const startTime = Number.isFinite(desc.startTime) ? Math.max(0, desc.startTime) : 0;
   switch (desc.type) {
-    case 'jump':   return new JumpEnemy(wx, wy, desc.variant);
+    case 'jump':   return new JumpEnemy(wx, wy, desc.variant, desc.autoJump ?? null,
+      startTime, currentTime,
+      levelIndex === 3 ? desc.jumpForce ?? -480 : -480,
+      levelIndex === 3 ? desc.jumpInterval ?? 1.2 : 1.2, appearance);
     case 'ground':
-    default:       return new GroundEnemy(wx, wy, desc.speed ?? 80, desc.variant, desc.patrol);
+    default:       return new GroundEnemy(wx, wy, desc.speed ?? 80, desc.variant,
+      desc.patrol, appearance, startTime, currentTime);
   }
 }

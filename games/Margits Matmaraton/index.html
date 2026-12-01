@@ -7,12 +7,124 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <div id="game-layout">
+  <aside id="debug-panel" aria-label="Debugpanel" hidden>
+    <h2>Debugpanel</h2>
+    <label for="debug-level">Bana</label>
+    <select id="debug-level"></select>
+    <label for="debug-checkpoint">Startplats</label>
+    <select id="debug-checkpoint"></select>
+    <fieldset>
+      <legend>Förmågor</legend>
+      <label><input id="debug-double-jump" type="checkbox"> Dubbelhopp</label>
+      <label><input id="debug-cigarette" type="checkbox"> Ciggkast</label>
+    </fieldset>
+    <button id="debug-start" type="button">Starta vald bana</button>
+    <button id="debug-apply-abilities" type="button">Ändra förmågor nu</button>
+    <details id="debug-editor">
+      <summary>Bygg Bana 4 live</summary>
+      <label class="debug-inline"><input id="debug-edit-toggle" type="checkbox"> Pausa och redigera</label>
+      <label for="debug-editor-mode">Redigeringsverktyg</label>
+      <select id="debug-editor-mode">
+        <option value="draw">Rita</option>
+        <option value="grab">Grab – markera objekt / panorera</option>
+      </select>
+      <label for="debug-focus-column">Visa kolumn</label>
+      <div class="debug-row">
+        <input id="debug-focus-column" type="number" min="0" value="0">
+        <button id="debug-focus" type="button">Visa</button>
+      </div>
+      <p id="debug-grab-help" hidden>Grab visar klickbara objekt med streckad ram. Klicka på ett objekt för att markera det; dra på tom yta för att panorera.</p>
+      <p id="debug-selected-object" class="debug-selection-card" role="status" aria-live="polite">Inget objekt markerat. Välj Grab och klicka på ett markerat objekt.</p>
+      <button id="debug-apply-selection" type="button" disabled>Uppdatera markerade inställningar</button>
+      <label for="debug-editor-tool">Verktyg</label>
+      <select id="debug-editor-tool">
+        <option value="solid">Block / vägg</option>
+        <option value="platform">Plattform</option>
+        <option value="slide-left">Rutschblock – glider vänster</option>
+        <option value="slide-right">Rutschblock – glider höger</option>
+        <option value="hazard">Fara</option>
+        <option value="enemy">Fiende</option>
+        <option value="spinner">Snurrande slagkula</option>
+        <option value="boost">Boostzon</option>
+        <option value="launch">Launch-plattform</option>
+        <option value="erase">Ta bort / rensa ruta</option>
+      </select>
+      <label for="debug-launch-direction">Launchriktning</label>
+      <select id="debug-launch-direction">
+        <option value="1">Höger</option>
+        <option value="-1">Vänster</option>
+      </select>
+      <label for="debug-launch-arc">Launchbåge (grader uppåt från horisontalen)</label>
+      <input id="debug-launch-arc" type="number" min="-89" max="89" step="1" value="36">
+      <label for="debug-launch-length">Launchlängd / kraft (pixlar per sekund)</label>
+      <input id="debug-launch-length" type="number" min="0" max="2000" value="900">
+      <label for="debug-boost-speed">Boosthastighet</label>
+      <input id="debug-boost-speed" type="number" min="0" value="480">
+      <label for="debug-boost-direction">Boostriktning</label>
+      <select id="debug-boost-direction">
+        <option value="1">Höger</option>
+        <option value="-1">Vänster</option>
+      </select>
+      <label for="debug-spinner-speed">Spinnerhastighet (radianer/s)</label>
+      <input id="debug-spinner-speed" type="number" step="0.1" value="2.4">
+      <label for="debug-spinner-arm">Spinnerarm (pixlar)</label>
+      <input id="debug-spinner-arm" type="number" min="0" value="96">
+      <label for="debug-spinner-radius">Kulkollisionens radie (pixlar)</label>
+      <input id="debug-spinner-radius" type="number" min="1" value="24">
+      <label for="debug-enemy-type">Fiendetyp</label>
+      <select id="debug-enemy-type">
+        <option value="jump">Hoppande</option>
+        <option value="ground">Gående</option>
+      </select>
+      <label for="debug-enemy-speed">Fiendens gånghastighet</label>
+      <input id="debug-enemy-speed" type="number" min="0" value="65">
+      <label for="debug-enemy-jump-force">Fiendens hoppkraft (minus = upp)</label>
+      <input id="debug-enemy-jump-force" type="number" max="0" value="-480">
+      <label for="debug-enemy-jump-interval">Fiendens hopptid (sekunder)</label>
+      <input id="debug-enemy-jump-interval" type="number" min="0.1" step="0.1" value="1.2">
+      <label for="debug-object-start-time">Rörelsestart (sekunder efter banstart)</label>
+      <input id="debug-object-start-time" type="number" min="0" step="0.1" value="0">
+      <label for="debug-launch-spin">Launch-spinnhastighet (0 = av)</label>
+      <input id="debug-launch-spin" type="number" step="1" value="10">
+      <label class="debug-inline"><input id="debug-auto-sequence" type="checkbox"> Autopilot (annars manuell test)</label>
+      <button id="debug-test" type="button">Testa / fortsätt</button>
+      <button id="debug-undo" type="button">Ångra senaste ändring</button>
+      <button id="debug-checkpoint-save" type="button">Spara testcheckpoint här</button>
+      <button id="debug-checkpoint-start" type="button" disabled>Starta från testcheckpoint (R)</button>
+      <button id="debug-save" type="button">Spara Bana 4 som JSON</button>
+      <button id="debug-load" type="button">Läs in Bana 4 från JSON</button>
+      <input id="debug-load-file" type="file" accept=".json,application/json" hidden>
+      <p>Öppna spelet med <code>?debug</code> i URL:en för att visa debugpanelen. Tryck <kbd>P</kbd> för att växla pausat editläge och <kbd>Enter</kbd> för att växla Rita/Grab. <kbd>R</kbd> startar om från testcheckpointen. Ändringar av objekt och tiles behåller checkpointen, så du kan testa om från samma Margit-position, hastighet, spinn och banrörelsetid. Import av en annan JSON-bana kräver en ny checkpoint. Launchbanor visas i editläget även utan markering; den turkosa kurvan räknar med gravitation men förutsäger inte kollisioner. Den gula pilen visar startriktningen. Den streckade gula linjen visar referensrutten från första launch till mål; start- och slutpunkterna är markerade turkos respektive orange. Den orangea linjen visar Margits väg i den aktuella debugkörningen. <kbd>Ctrl</kbd> + <kbd>Z</kbd> ångrar senaste ändringen. I Grab-läget visar ramarna klickbara fiender, slagkulor, boostzoner och launchzoner. För fiender och verktyg anger Rörelsestart sekunder efter banstart. Spara eller läs in Bana 4 som JSON för att fortsätta mellan sessioner.</p>
+    </details>
+    <p>Kryssrutorna anger önskade förmågor. Starta vald bana återställer kunder och föremål. Ändra förmågor nu behåller aktuell position.</p>
+    <p id="debug-status" role="status" aria-live="polite"></p>
+  </aside>
   <div id="container">
     <canvas id="gameCanvas" aria-label="Margits Matmaraton platform game"></canvas>
     <section id="start-screen" class="start-screen" aria-label="Margits Matmaraton">
       <img src="Design/titelkort%20(2).png" alt="Margits Matmaraton – julrusch utanför butiken">
-      <button id="start-button" type="button">Starta spelet</button>
+      <button id="start-button" type="button" disabled>Starta spelet</button>
     </section>
+    <section id="game-message" class="game-message-screen" hidden>
+      <div class="game-message-dialog" role="dialog" aria-modal="true"
+           aria-labelledby="game-message-title" aria-describedby="game-message-body">
+        <p class="game-message-kicker">Margits Matmaraton</p>
+        <h2 id="game-message-title"></h2>
+        <p id="game-message-body"></p>
+        <ul id="game-message-controls" class="game-message-controls" hidden></ul>
+        <button id="game-message-ok" type="button">Fortsätt</button>
+      </div>
+    </section>
+    <section id="end-screen" class="end-screen" aria-labelledby="end-title" hidden>
+      <div class="end-dialog" role="dialog" aria-modal="true" aria-labelledby="end-title">
+        <h2 id="end-title">Väl matmaratonat! Margit skippar ölen och kör på hembränt och julmust istället.</h2>
+        <p id="end-stats" hidden></p>
+        <button id="end-ok" type="button">OK</button>
+      </div>
+    </section>
+    <a id="win-download" href="Design/win.png" download="Win.png" hidden></a>
+  </div>
   </div>
   <script type="module" src="src/main.js"></script>
 </body>

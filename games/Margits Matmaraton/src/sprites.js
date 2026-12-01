@@ -1,13 +1,646 @@
 /**
  * @module sprites
- * Procedural pixel-art sprite renderer.
- *
- * Every graphic in the game is drawn directly onto the canvas from small
- * pixel matrices — no external image files are used.
- * Colour indices reference the custom 16-colour PALETTE from constants.js.
+ * Canvas sprite renderer. Most scenery is drawn procedurally; characters use
+ * spritesheets.
  */
 
 import { PALETTE, TILE_SIZE, CANVAS_W, CANVAS_H } from './constants.js';
+
+const margitSheet = new Image();
+const margitRunSheet = new Image();
+const margitSpecialSheet = new Image();
+const enemyWalkSheet = new Image();
+const enemyJumpSheet = new Image();
+const ENEMY_SCARED_FRAMES = [];
+const MARGIT_FRAME_WIDTH = 192;
+const MARGIT_FRAME_HEIGHT = 256;
+const MARGIT_ROWS = { idle: 0, run: 256, jump: 512, hurt: 768 };
+const MARGIT_SPECIAL_SHEETS = {
+  slide: { firstFrame: 0 },
+  doubleJump: { firstFrame: 8 },
+  projectile: { firstFrame: 20 }
+};
+const MONSTER_SPRITE_ALPHA_THRESHOLD = 32;
+const MONSTER_SPRITE_CROP_PADDING = 4;
+const DANGER_SHEET = { frameWidth: 256, frameHeight: 256, columns: 6, rows: 4, fps: 8 };
+const COLLECTIBLE_SPRITE_FRAMES = [
+  { x: 39, y: 48, width: 330, height: 368 },
+  { x: 411, y: 77, width: 372, height: 336 },
+  { x: 820, y: 91, width: 364, height: 313 },
+  { x: 1238, y: 65, width: 247, height: 354 },
+  { x: 116, y: 501, width: 397, height: 465 },
+  { x: 610, y: 492, width: 355, height: 467 }
+];
+const COLLECTIBLE_SPRITE_PADDING = 5;
+const COLLECTIBLE_DISPLAY_NAMES = [
+  [
+    'Birgittas Napoleonbakelse',
+    'Gerds Gräddbakelse',
+    'Maj-Britts Wienerlängd',
+    'Gunillas Vaniljhjärta',
+    'Margits Mazarin',
+    'Sivs Sockerkaka',
+    'Ingers Budapeststubbe'
+  ],
+  [
+    'Karins Lasagne',
+    'Viltfärsbiffar med Lingongrova',
+    'Kåldolmar med Gräddsås',
+    'Wallenbergare med Potatismos',
+    'Flygande Jakob',
+    'Kalops med Kokt Potatis',
+    'Pannbiff med Lök',
+    'Levergryta med Lingon'
+  ],
+  [
+    'Bullens Kalops',
+    'Gulasch à la Gudrun',
+    'Ingas Köttfärssås',
+    'Syltas Kalops',
+    'Farmors Dillkött',
+    'Husets Köttbullar',
+    'Söndagsgrytan'
+  ],
+  [
+    'Persikor i Sockerlag',
+    'Päronhalvor Deluxe',
+    'Mormors Äppelmos',
+    'Inlagda Plommon',
+    'Konserverad Fruktcocktail',
+    'Mandarinklyftor i Lag',
+    'Hjortron Extra Prima',
+    'Inlagda Rödbetor'
+  ],
+  [
+    'Gerds Vinglögg',
+    'Märtas Sherry',
+    'Gun-Britts Punsch',
+    'Ingas Körsbärslikör',
+    'Margits Finaste Portvin',
+    'Birgittas Svartvinbärssaft',
+    'Hemkokt Flädersaft'
+  ],
+  [
+    'Kupongfyndet',
+    'Veckohandlingen',
+    'Pensionärsrabatten',
+    'Tre för Två',
+    'Sista Exemplaret',
+    'Extraprispåsen',
+    'Bra-att-ha-påsen'
+  ]
+];
+const SCARED_VARIANT_COUNT = 6;
+const SCARED_FRAME_COUNT = 8;
+const SCARED_FRAME_SET_OFFSET = 2;
+const MEGA_TRANSFORM_FRAMES = [];
+const MEGA_IDLE_FRAMES = [];
+const MEGA_WALK_FRAMES = [];
+const MEGA_JOG_FRAMES = [];
+const MEGA_RUN_FRAMES = [];
+const MEGA_WALK_SHEET = { columns: 4, rows: 2, frameWidth: 288, frameHeight: 384 };
+const MEGA_WALK_DISPLAY_SCALE = 0.58;
+const MEGA_JOG_RUN_DISPLAY_SCALE = 0.8;
+const MEGA_GAIT_MIN_COMPONENT_AREA = 200;
+const MEGA_THROW_FRAMES = [];
+const MEGA_THROW_SHEET = { columns: 5, rows: 3, width: 1024, height: 1024 };
+const MEGA_THROW_FRAME_COUNTS = [5, 4, 5];
+const MEGA_THROW_MIN_COMPONENT_AREA = 5000;
+const MEGA_THROW_DISPLAY_SCALE = 0.57;
+const MEGA_SEQUENCE_IMAGES = [];
+const INTRO_SEQUENCE_IMAGES = [];
+const BLOOD_SPLASH_FRAMES = [];
+let END_IMAGE = null;
+let FIRE_IMAGE = null;
+let DANGER_SHEET_IMAGE = null;
+let COLLECTIBLE_SHEET_IMAGE = null;
+let dangerSpriteLoadPromise = null;
+const ENEMY_WALK_ROWS = [0, 127, 257, 384, 507, 635, 768];
+const ENEMY_JUMP_CENTERS = [127, 120, 104, 94, 80, 70];
+
+export function buildCollectiblePresentations(levels) {
+  const nameIndices = COLLECTIBLE_DISPLAY_NAMES.map(() => 0);
+  let nextFrameIndex = 0;
+
+  return levels.map(level => (level.gems ?? []).map(() => {
+    let frameIndex = -1;
+    for (let offset = 0; offset < COLLECTIBLE_DISPLAY_NAMES.length; offset++) {
+      const candidate = (nextFrameIndex + offset) % COLLECTIBLE_DISPLAY_NAMES.length;
+      if (nameIndices[candidate] < COLLECTIBLE_DISPLAY_NAMES[candidate].length) {
+        frameIndex = candidate;
+        break;
+      }
+    }
+    if (frameIndex < 0) {
+      throw new RangeError('Collectible name lists do not cover every placed collectible.');
+    }
+
+    const name = COLLECTIBLE_DISPLAY_NAMES[frameIndex][nameIndices[frameIndex]++];
+    nextFrameIndex = (frameIndex + 1) % COLLECTIBLE_DISPLAY_NAMES.length;
+    return { frameIndex, name };
+  }));
+}
+export const DANGER_VARIANTS = Object.freeze({
+  platform: 0,
+  floor: 1,
+  ceiling: 2,
+  wall: 3
+});
+
+function loadSheet(image, filename, width = 1152, height = 768) {
+  return new Promise((resolve, reject) => {
+    image.onload = () => {
+      if (image.naturalWidth !== width || image.naturalHeight !== height) {
+        reject(new Error(`${filename} must be ${width} × ${height} pixels.`));
+        return;
+      }
+      resolve();
+    };
+    image.onerror = () => reject(new Error(`Could not load ${filename}.`));
+    image.src = new URL(`../Design/${filename}`, import.meta.url).href;
+  });
+}
+
+function loadEnemyScaredFrame(variant, frame) {
+  const filename = `enemy_scared_${String(variant).padStart(2, '0')}_` +
+    `${String(frame).padStart(2, '0')}.png`;
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => {
+      if (image.naturalWidth !== 220 || image.naturalHeight !== 180) {
+        reject(new Error(`${filename} must be 220 × 180 pixels.`));
+        return;
+      }
+      resolve(image);
+    };
+    image.onerror = () => reject(new Error(`Could not load ${filename}.`));
+    image.src = new URL(
+      `../Design/scared/__Ladda ner enemy-scared-frames.zip__/frames/${filename}`,
+      import.meta.url
+    ).href;
+  });
+}
+
+function loadEnemyScaredFrames() {
+  return Promise.all(Array.from({ length: SCARED_VARIANT_COUNT }, (_, index) =>
+    Promise.all(Array.from({ length: SCARED_FRAME_COUNT }, (_, frame) =>
+      loadEnemyScaredFrame(index + SCARED_FRAME_SET_OFFSET, frame + 1)
+    ))
+  ));
+}
+
+function loadMonsterFrame(filename, width = null, height = null) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => {
+      if ((width !== null && image.naturalWidth !== width) ||
+          (height !== null && image.naturalHeight !== height)) {
+        reject(new Error(`${filename} must be ${width} × ${height} pixels.`));
+        return;
+      }
+      resolve(image);
+    };
+    image.onerror = () => reject(new Error(`Could not load ${filename}.`));
+    image.src = new URL(`../Design/mega-margit/${filename}`, import.meta.url).href;
+  });
+}
+
+function loadDesignImage(filename, width = null, height = null) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => {
+      if ((width !== null && image.naturalWidth !== width) ||
+          (height !== null && image.naturalHeight !== height)) {
+        reject(new Error(`${filename} must be ${width} × ${height} pixels.`));
+        return;
+      }
+      resolve(image);
+    };
+    image.onerror = () => reject(new Error(`Could not load ${filename}.`));
+    image.src = new URL(`../Design/${filename}`, import.meta.url).href;
+  });
+}
+
+export function loadDangerSprites() {
+  if (dangerSpriteLoadPromise) return dangerSpriteLoadPromise;
+  dangerSpriteLoadPromise = loadDesignImage('dangers-spritesheet.png',
+    DANGER_SHEET.frameWidth * DANGER_SHEET.columns,
+    DANGER_SHEET.frameHeight * DANGER_SHEET.rows)
+    .then(image => {
+      DANGER_SHEET_IMAGE = image;
+    })
+    .catch(error => {
+      dangerSpriteLoadPromise = null;
+      throw error;
+    });
+  return dangerSpriteLoadPromise;
+}
+
+function loadBloodSplashFrame(index) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => {
+      if (image.naturalWidth !== 188 || image.naturalHeight !== 179) {
+        reject(new Error(`Blood splash frame ${index} must be 188 × 179 pixels.`));
+        return;
+      }
+      resolve(image);
+    };
+    image.onerror = () => reject(new Error(`Could not load blood splash frame ${index}.`));
+    image.src = new URL(
+      `../Design/blood-splash/blood-splash-${String(index).padStart(2, '0')}.png`,
+      import.meta.url
+    ).href;
+  });
+}
+
+function removeWhiteBackground(context, width, height) {
+  const image = context.getImageData(0, 0, width, height);
+  const { data } = image;
+  const visited = new Uint8Array(width * height);
+  const queue = new Int32Array(width * height);
+  let queueEnd = 0;
+  let queueStart = 0;
+  const enqueueIfBackground = index => {
+    if (visited[index]) return;
+    const offset = index * 4;
+    const red = data[offset];
+    const green = data[offset + 1];
+    const blue = data[offset + 2];
+    if (data[offset + 3] <= MONSTER_SPRITE_ALPHA_THRESHOLD ||
+        red < 238 || green < 238 || blue < 238 ||
+        Math.max(red, green, blue) - Math.min(red, green, blue) > 16) return;
+    visited[index] = 1;
+    queue[queueEnd++] = index;
+  };
+
+  for (let x = 0; x < width; x++) {
+    enqueueIfBackground(x);
+    enqueueIfBackground((height - 1) * width + x);
+  }
+  for (let y = 0; y < height; y++) {
+    enqueueIfBackground(y * width);
+    enqueueIfBackground(y * width + width - 1);
+  }
+
+  while (queueStart < queueEnd) {
+    const index = queue[queueStart++];
+    data[index * 4 + 3] = 0;
+    const x = index % width;
+    const y = Math.floor(index / width);
+    if (x > 0) enqueueIfBackground(index - 1);
+    if (x + 1 < width) enqueueIfBackground(index + 1);
+    if (y > 0) enqueueIfBackground(index - width);
+    if (y + 1 < height) enqueueIfBackground(index + width);
+  }
+  context.putImageData(image, 0, 0);
+}
+
+function removeSmallSpriteComponents(image, width, height, minimumArea) {
+  const { data } = image;
+  const visited = new Uint8Array(width * height);
+  const queue = new Int32Array(width * height);
+  for (let start = 0; start < visited.length; start++) {
+    if (visited[start] || data[start * 4 + 3] <= MONSTER_SPRITE_ALPHA_THRESHOLD) continue;
+    let queueStart = 0;
+    let queueEnd = 1;
+    queue[0] = start;
+    visited[start] = 1;
+    while (queueStart < queueEnd) {
+      const index = queue[queueStart++];
+      const x = index % width;
+      const add = neighbor => {
+        if (neighbor < 0 || neighbor >= visited.length || visited[neighbor] ||
+            data[neighbor * 4 + 3] <= MONSTER_SPRITE_ALPHA_THRESHOLD) return;
+        visited[neighbor] = 1;
+        queue[queueEnd++] = neighbor;
+      };
+      if (x > 0) add(index - 1);
+      if (x + 1 < width) add(index + 1);
+      add(index - width);
+      add(index + width);
+    }
+    if (queueEnd < minimumArea) {
+      for (let i = 0; i < queueEnd; i++) data[queue[i] * 4 + 3] = 0;
+    }
+  }
+}
+
+function createMonsterFrame(
+  image, filename, sourceRect = null, displayScale = 1, whiteBackground = false,
+  minimumComponentArea = 0
+) {
+  const sourceX = sourceRect?.x ?? 0;
+  const sourceY = sourceRect?.y ?? 0;
+  const sourceWidth = sourceRect?.width ?? image.naturalWidth;
+  const sourceHeight = sourceRect?.height ?? image.naturalHeight;
+  const canvas = document.createElement('canvas');
+  canvas.width = sourceWidth;
+  canvas.height = sourceHeight;
+  const source = canvas.getContext('2d', { willReadFrequently: true });
+  if (!source) throw new Error(`Could not inspect ${filename}.`);
+  source.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight,
+    0, 0, sourceWidth, sourceHeight);
+  if (whiteBackground) removeWhiteBackground(source, canvas.width, canvas.height);
+  const sourcePixels = source.getImageData(0, 0, canvas.width, canvas.height);
+  let left = canvas.width;
+  let top = canvas.height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < canvas.height; y++) {
+    for (let x = 0; x < canvas.width; x++) {
+      const alpha = sourcePixels.data[(y * canvas.width + x) * 4 + 3];
+      if (alpha <= MONSTER_SPRITE_ALPHA_THRESHOLD) continue;
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  if (right < left || bottom < top) throw new Error(`${filename} is empty.`);
+
+  const cropLeft = Math.max(0, left - MONSTER_SPRITE_CROP_PADDING);
+  const cropTop = Math.max(0, top - MONSTER_SPRITE_CROP_PADDING);
+  const cropRight = Math.min(canvas.width, right + 1 + MONSTER_SPRITE_CROP_PADDING);
+  const cropBottom = Math.min(canvas.height, bottom + 1 + MONSTER_SPRITE_CROP_PADDING);
+  const frameCanvas = document.createElement('canvas');
+  frameCanvas.width = cropRight - cropLeft;
+  frameCanvas.height = cropBottom - cropTop;
+  const frameContext = frameCanvas.getContext('2d', { willReadFrequently: true });
+  if (!frameContext) throw new Error(`Could not prepare ${filename}.`);
+  frameContext.drawImage(canvas, cropLeft, cropTop,
+    frameCanvas.width, frameCanvas.height, 0, 0, frameCanvas.width, frameCanvas.height);
+  const framePixels = frameContext.getImageData(0, 0, frameCanvas.width, frameCanvas.height);
+  for (let i = 3; i < framePixels.data.length; i += 4) {
+    if (framePixels.data[i] <= MONSTER_SPRITE_ALPHA_THRESHOLD) framePixels.data[i] = 0;
+  }
+  if (minimumComponentArea > 0) {
+    removeSmallSpriteComponents(
+      framePixels, frameCanvas.width, frameCanvas.height, minimumComponentArea
+    );
+  }
+  frameContext.putImageData(framePixels, 0, 0);
+  return {
+    image: frameCanvas,
+    x: cropLeft,
+    y: cropTop,
+    width: frameCanvas.width,
+    height: frameCanvas.height,
+    contentBottom: bottom + 1,
+    sourceWidth,
+    sourceHeight,
+    displayScale
+  };
+}
+
+function createMegaThrowFrames(image) {
+  // The poses cross the sheet's nominal grid boundaries, so isolate each connected figure.
+  const { width, height } = MEGA_THROW_SHEET;
+  const sheet = document.createElement('canvas');
+  sheet.width = width;
+  sheet.height = height;
+  const context = sheet.getContext('2d', { willReadFrequently: true });
+  if (!context) throw new Error('Could not inspect the Mega-Margit throw sheet.');
+  context.drawImage(image, 0, 0);
+  removeWhiteBackground(context, width, height);
+  const pixels = context.getImageData(0, 0, width, height);
+  const labels = new Int32Array(width * height);
+  const queue = new Int32Array(width * height);
+  const components = [];
+  let nextComponentId = 1;
+
+  for (let start = 0; start < labels.length; start++) {
+    if (labels[start] || pixels.data[start * 4 + 3] <= MONSTER_SPRITE_ALPHA_THRESHOLD) continue;
+    let queueStart = 0;
+    let queueEnd = 1;
+    let minX = width;
+    let minY = height;
+    let maxX = -1;
+    let maxY = -1;
+    const componentId = nextComponentId++;
+    queue[0] = start;
+    labels[start] = componentId;
+    while (queueStart < queueEnd) {
+      const index = queue[queueStart++];
+      const x = index % width;
+      const y = Math.floor(index / width);
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+      for (const neighbor of [
+        x > 0 ? index - 1 : -1,
+        x + 1 < width ? index + 1 : -1,
+        y > 0 ? index - width : -1,
+        y + 1 < height ? index + width : -1
+      ]) {
+        if (neighbor < 0 || labels[neighbor] ||
+            pixels.data[neighbor * 4 + 3] <= MONSTER_SPRITE_ALPHA_THRESHOLD) continue;
+        labels[neighbor] = componentId;
+        queue[queueEnd++] = neighbor;
+      }
+    }
+    if (queueEnd >= MEGA_THROW_MIN_COMPONENT_AREA) {
+      components.push({
+        id: componentId,
+        area: queueEnd,
+        x: minX,
+        y: minY,
+        width: maxX - minX + 1,
+        height: maxY - minY + 1,
+        row: Math.floor(((minY + maxY) / 2) / (height / MEGA_THROW_SHEET.rows))
+      });
+    }
+  }
+
+  const rows = Array.from({ length: MEGA_THROW_SHEET.rows }, () => []);
+  for (const component of components) {
+    if (!rows[component.row]) continue;
+    rows[component.row].push(component);
+  }
+  if (rows.some((row, index) => row.length !== MEGA_THROW_FRAME_COUNTS[index])) {
+    throw new Error(
+      `The Mega-Margit throw sheet must contain ${MEGA_THROW_FRAME_COUNTS.join('/')} isolated poses by row.`
+    );
+  }
+
+  const sourceWidth = Math.ceil(width / MEGA_THROW_SHEET.columns);
+  const sourceHeight = Math.ceil(height / MEGA_THROW_SHEET.rows);
+  return rows.flatMap(row => row.sort((a, b) => a.x - b.x))
+    .map((component, frameIndex) => {
+      const cropLeft = Math.max(0, component.x - MONSTER_SPRITE_CROP_PADDING);
+      const cropTop = Math.max(0, component.y - MONSTER_SPRITE_CROP_PADDING);
+      const cropRight = Math.min(width,
+        component.x + component.width + MONSTER_SPRITE_CROP_PADDING);
+      const cropBottom = Math.min(height,
+        component.y + component.height + MONSTER_SPRITE_CROP_PADDING);
+      const frameCanvas = document.createElement('canvas');
+      frameCanvas.width = cropRight - cropLeft;
+      frameCanvas.height = cropBottom - cropTop;
+      const frameContext = frameCanvas.getContext('2d');
+      if (!frameContext) {
+        throw new Error(`Could not prepare Mega-Margit throw frame ${frameIndex + 1}.`);
+      }
+      const framePixels = frameContext.createImageData(frameCanvas.width, frameCanvas.height);
+      for (let y = cropTop; y < cropBottom; y++) {
+        for (let x = cropLeft; x < cropRight; x++) {
+          const sheetIndex = y * width + x;
+          if (labels[sheetIndex] !== component.id) continue;
+          const sourceOffset = sheetIndex * 4;
+          const frameOffset =
+            ((y - cropTop) * frameCanvas.width + x - cropLeft) * 4;
+          framePixels.data[frameOffset] = pixels.data[sourceOffset];
+          framePixels.data[frameOffset + 1] = pixels.data[sourceOffset + 1];
+          framePixels.data[frameOffset + 2] = pixels.data[sourceOffset + 2];
+          framePixels.data[frameOffset + 3] = pixels.data[sourceOffset + 3];
+        }
+      }
+      frameContext.putImageData(framePixels, 0, 0);
+      return {
+        image: frameCanvas,
+        x: Math.floor((sourceWidth - frameCanvas.width) / 2),
+        y: sourceHeight - frameCanvas.height,
+        width: frameCanvas.width,
+        height: frameCanvas.height,
+        contentBottom: sourceHeight,
+        sourceWidth,
+        sourceHeight,
+        displayScale: MEGA_THROW_DISPLAY_SCALE
+      };
+    });
+}
+
+export function loadCharacterSprites() {
+  return Promise.all([
+    loadSheet(margitSheet, 'Margit-spritesheet.png', 1536, 1024),
+    loadSheet(margitRunSheet, 'Margit-run-spritesheet.png'),
+    loadSheet(margitSpecialSheet, 'margit-2nd-sprite.png', 1536, 1024),
+    loadSheet(enemyWalkSheet, 'Enemy-walk-spritesheet.png'),
+    loadSheet(enemyJumpSheet, 'Enemy-jump-spritesheet.png'),
+    Promise.all(Array.from({ length: 8 }, (_, index) =>
+      loadMonsterFrame(`idle/idle_${String(index + 1).padStart(2, '0')}.png`, 192, 512))),
+    loadMonsterFrame('walk-spritesheet.png',
+      MEGA_WALK_SHEET.columns * MEGA_WALK_SHEET.frameWidth,
+      MEGA_WALK_SHEET.rows * MEGA_WALK_SHEET.frameHeight),
+    Promise.all(Array.from({ length: 8 }, (_, index) =>
+      loadMonsterFrame(`jog/jog_${String(index + 1).padStart(2, '0')}.png`))),
+    Promise.all(Array.from({ length: 8 }, (_, index) =>
+      loadMonsterFrame(`run/run_${String(index + 1).padStart(2, '0')}.png`))),
+    loadMonsterFrame('throw.png', MEGA_THROW_SHEET.width, MEGA_THROW_SHEET.height),
+    Promise.all(Array.from({ length: 16 }, (_, index) =>
+      loadMonsterFrame(`transform/transform_${String(index + 1).padStart(2, '0')}.png`,
+        index === 15 ? 380 : 384, 256))),
+    Promise.all(Array.from({ length: 6 }, (_, index) =>
+      loadDesignImage(`Seq2/seq2-pic${index + 1}.png`, 1536, 1024))),
+    Promise.all(Array.from({ length: 11 }, (_, index) =>
+      loadDesignImage(`Seq1/seq1-pic${index + 1}.png`, 1536, 1024))),
+    loadDesignImage('end.png', 1536, 1024),
+    loadDesignImage(
+      'Pixel fire asset pack v1.2/Pixel fire asset pack v1.2/Pixel Fire Asset Pack Colored/' +
+      'fire asset yellow/Group 4 - 1/Group 4 - 1.gif'
+    ),
+    loadEnemyScaredFrames(),
+    ...Array.from({ length: 6 }, (_, index) => loadBloodSplashFrame(index)),
+    loadDangerSprites(),
+    loadDesignImage('collectables.png', 1536, 1024)
+  ]).then((loaded) => {
+    MEGA_IDLE_FRAMES.splice(0, MEGA_IDLE_FRAMES.length,
+      ...loaded[5].map((image, index) =>
+        createMonsterFrame(image, `idle_${String(index + 1).padStart(2, '0')}.png`)));
+    MEGA_WALK_FRAMES.splice(0, MEGA_WALK_FRAMES.length,
+      ...Array.from({ length: MEGA_WALK_SHEET.columns * MEGA_WALK_SHEET.rows },
+        (_, index) => createMonsterFrame(loaded[6],
+          `walk_${String(index + 1).padStart(2, '0')}.png`, {
+            x: (index % MEGA_WALK_SHEET.columns) * MEGA_WALK_SHEET.frameWidth,
+            y: Math.floor(index / MEGA_WALK_SHEET.columns) * MEGA_WALK_SHEET.frameHeight,
+            width: MEGA_WALK_SHEET.frameWidth,
+            height: MEGA_WALK_SHEET.frameHeight
+          }, MEGA_WALK_DISPLAY_SCALE)));
+    MEGA_JOG_FRAMES.splice(0, MEGA_JOG_FRAMES.length,
+      ...loaded[7].map((image, index) =>
+        createMonsterFrame(image, `jog_${String(index + 1).padStart(2, '0')}.png`,
+          null, MEGA_JOG_RUN_DISPLAY_SCALE, false, MEGA_GAIT_MIN_COMPONENT_AREA)));
+    MEGA_RUN_FRAMES.splice(0, MEGA_RUN_FRAMES.length,
+      ...loaded[8].map((image, index) =>
+        createMonsterFrame(image, `run_${String(index + 1).padStart(2, '0')}.png`,
+          null, MEGA_JOG_RUN_DISPLAY_SCALE, false, MEGA_GAIT_MIN_COMPONENT_AREA)));
+    MEGA_THROW_FRAMES.splice(0, MEGA_THROW_FRAMES.length,
+      ...createMegaThrowFrames(loaded[9]));
+    MEGA_TRANSFORM_FRAMES.splice(0, MEGA_TRANSFORM_FRAMES.length,
+      ...loaded[10].map((image, index) =>
+        createMonsterFrame(image, `transform_${String(index + 1).padStart(2, '0')}.png`)));
+    MEGA_SEQUENCE_IMAGES.splice(0, MEGA_SEQUENCE_IMAGES.length, ...loaded[11]);
+    INTRO_SEQUENCE_IMAGES.splice(0, INTRO_SEQUENCE_IMAGES.length, ...loaded[12]);
+    END_IMAGE = loaded[13];
+    FIRE_IMAGE = loaded[14];
+    ENEMY_SCARED_FRAMES.splice(0, ENEMY_SCARED_FRAMES.length, ...loaded[15]);
+    BLOOD_SPLASH_FRAMES.splice(0, BLOOD_SPLASH_FRAMES.length, ...loaded.slice(16, 22));
+    COLLECTIBLE_SHEET_IMAGE = loaded[23];
+  });
+}
+
+export function drawEnemyScared(ctx, x, y, w, h, frame, facingLeft, appearance) {
+  const variant = Math.max(0, Math.min(
+    ENEMY_SCARED_FRAMES.length - 1, Math.trunc(appearance) || 0
+  ));
+  const frameIndex = (facingLeft ? 0 : 4) + (Math.abs(Math.trunc(frame)) % 4);
+  const image = ENEMY_SCARED_FRAMES[variant]?.[frameIndex];
+  if (!image) throw new Error('Enemy scared frames must load before drawing.');
+  const drawHeight = h * 1.35;
+  const drawWidth = drawHeight * image.naturalWidth / image.naturalHeight;
+  ctx.drawImage(
+    image,
+    x + (w - drawWidth) / 2, y + h - drawHeight, drawWidth, drawHeight
+  );
+}
+
+export function drawBloodSplash(ctx, x, y, elapsed) {
+  const frame = BLOOD_SPLASH_FRAMES[Math.floor(elapsed * 18)];
+  if (!frame) return;
+  const scale = 0.42;
+  ctx.drawImage(frame, x - 75 * scale, y - 76 * scale,
+    frame.naturalWidth * scale, frame.naturalHeight * scale);
+}
+
+export function drawMegaSequenceImage(ctx, frame, zoom = 1, alpha = 1) {
+  const image = MEGA_SEQUENCE_IMAGES[frame];
+  if (!image) throw new Error('Mega-Margit sequence images must load before drawing.');
+  drawFullscreenImage(ctx, image, zoom, alpha);
+}
+
+export function drawIntroSequenceImage(ctx, frame, zoom = 1, alpha = 1) {
+  const image = INTRO_SEQUENCE_IMAGES[frame];
+  if (!image) throw new Error('The intro sequence images must load before drawing.');
+  drawFullscreenImage(ctx, image, zoom, alpha);
+}
+
+export function drawEndImage(ctx, alpha = 1) {
+  if (!END_IMAGE) throw new Error('The ending image must load before drawing.');
+  drawFullscreenImage(ctx, END_IMAGE, 1, alpha);
+}
+
+export function drawFireEffect(ctx, x, y, scale = 1) {
+  if (!FIRE_IMAGE) throw new Error('The fire animation must load before drawing.');
+  const height = TILE_SIZE * 1.6 * scale;
+  const width = height * FIRE_IMAGE.naturalWidth / FIRE_IMAGE.naturalHeight;
+  ctx.drawImage(FIRE_IMAGE, x - width / 2, y - height, width, height);
+}
+
+function drawFullscreenImage(ctx, image, zoom, alpha) {
+  const scale = Math.max(CANVAS_W / image.naturalWidth, CANVAS_H / image.naturalHeight) * zoom;
+  const width = image.naturalWidth * scale;
+  const height = image.naturalHeight * scale;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(image, (CANVAS_W - width) / 2, (CANVAS_H - height) / 2, width, height);
+  ctx.restore();
+}
+
+export function megaTransformGrowth(frame) {
+  if (frame < 4) return 1;
+  if (frame <= 8) return 1.1 + (frame - 4) / 4 * 0.9;
+  return Math.min(3, 2 + (frame - 8) / 7);
+}
 
 const PIXEL_COLOURS = {
   '.': -1, a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7,
@@ -59,7 +692,6 @@ const STORE_TILES = {
   floor: pixelArt(['dddddddd', 'd.d.d.d.', 'dddddddd', '.d.d.d.d', 'dddddddd', 'd.d.d.d.', 'dddddddd', '.d.d.d.d']),
   shelf: pixelArt(['aaaaaaaa', 'bbbbbbbb', '........', '........', 'aaaaaaaa', 'bbbbbbbb', '........', '........']),
   crate: pixelArt(['bbbbbbbb', 'bccccccb', 'bcbbcccb', 'bcbcc bcb'.replace(/ /g, ''), 'bcbbcccb', 'bccccccb', 'bbbbbbbb', 'aaaaaaaa']),
-  spill: pixelArt(['........', '........', '..nn....', '.nmmn...', 'nnnnnn..', '.nmmnnn.', '..nnnn..', '........']),
   checkout: pixelArt(['.kkkkkk.', '.kggggk.', '.kgnngk.', '.kggggk.', '.kkkkkk.', '..k..k..', '..k..k..', 'hhhhhhhh']),
   beer: BEER_CAN,
   cart: pixelArt(['........', '.bbbbbb.', '.bggggb.', '.bggggb.', '.bbbbbb.', '..a..a..', '.a....a.', '.a....a.']),
@@ -201,6 +833,8 @@ export function drawStoreBackground(ctx, cameraX, theme = {}, time = 0) {
 
 export function drawStoreFixtures(ctx, minCol, maxCol, theme = {}, time = 0) {
   const first = Math.floor(minCol / 18) * 18;
+  ctx.save();
+  ctx.translate(0, 96);
   for (let col = first; col <= maxCol; col += 18) {
     const x = col * TILE_SIZE;
     ctx.fillStyle = DETAIL.outline;
@@ -274,19 +908,19 @@ export function drawStoreFixtures(ctx, minCol, maxCol, theme = {}, time = 0) {
       ctx.fillRect(x + 2, 91, 12, 2);
 
       ctx.fillStyle = PALETTE[9];
-      ctx.fillRect(x + 187, 268, 44, 6);
-      ctx.fillRect(x + 194, 274, 4, 5);
-      ctx.fillRect(x + 220, 274, 4, 5);
+      ctx.fillRect(x + 187, 172, 44, 6);
+      ctx.fillRect(x + 194, 178, 4, 5);
+      ctx.fillRect(x + 220, 178, 4, 5);
       ctx.fillStyle = PALETTE[7];
-      ctx.fillRect(x + 192, 270, 34, 1);
+      ctx.fillRect(x + 192, 174, 34, 1);
       ctx.fillStyle = PALETTE[theme.accent ?? 10];
-      ctx.fillRect(x + 194, 246, 30, 22);
+      ctx.fillRect(x + 194, 150, 30, 22);
       ctx.fillStyle = PALETTE[theme.shelf ?? 8];
-      ctx.fillRect(x + 197, 250, 24, 15);
+      ctx.fillRect(x + 197, 154, 24, 15);
       ctx.fillStyle = PALETTE[theme.sign ?? 10];
-      ctx.fillRect(x + 200, 252, 18, 3);
+      ctx.fillRect(x + 200, 156, 18, 3);
       ctx.fillStyle = PALETTE[7];
-      ctx.fillRect(x + 201, 257, 12, 2);
+      ctx.fillRect(x + 201, 161, 12, 2);
     }
 
     if (theme.variety === 0 && col === 0) {
@@ -299,6 +933,7 @@ export function drawStoreFixtures(ctx, minCol, maxCol, theme = {}, time = 0) {
       ctx.fillRect(x + 17, 151, 14, 14);
     }
   }
+  ctx.restore();
   ctx.textAlign = 'left';
 }
 
@@ -588,17 +1223,56 @@ export function drawTilePlatform(ctx, x, y, theme = {}) {
 }
 
 /**
+ * Draw a triangular slide block. Downhill-left has its right angle at bottom-right.
+ */
+export function drawTileSlide(ctx, x, y, theme = {}, downhillLeft = false) {
+  const points = downhillLeft
+    ? [[x + TILE_SIZE, y], [x, y + TILE_SIZE], [x + TILE_SIZE, y + TILE_SIZE]]
+    : [[x, y], [x, y + TILE_SIZE], [x + TILE_SIZE, y + TILE_SIZE]];
+  drawShape(ctx, PALETTE[theme.shelf ?? 8], points);
+  ctx.beginPath();
+  if (downhillLeft) {
+    ctx.moveTo(x + TILE_SIZE, y);
+    ctx.lineTo(x, y + TILE_SIZE);
+  } else {
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + TILE_SIZE, y + TILE_SIZE);
+  }
+  ctx.strokeStyle = PALETTE[theme.sign ?? 10];
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+/**
  * Draw a spike hazard tile.
  */
-export function drawTileSpike(ctx, x, y) {
-  drawPixels(ctx, STORE_TILES.spill, x, y + 8, TILE_SIZE, TILE_SIZE * 0.75);
-  ctx.fillStyle = PALETTE[5];
-  ctx.fillRect(x + 14, y + 18, 4, 3);
-  ctx.fillStyle = 'rgba(255,255,255,0.55)';
-  ctx.fillRect(x + 9, y + 23, 3, 1);
-  ctx.fillRect(x + 22, y + 25, 4, 1);
-  ctx.fillStyle = 'rgba(20,24,22,0.35)';
-  ctx.fillRect(x + 6, y + 28, 22, 2);
+export function drawTileSpike(ctx, x, y, variant = DANGER_VARIANTS.floor,
+  elapsed = 0, flipX = false) {
+  if (!DANGER_SHEET_IMAGE) {
+    throw new Error('Danger sprites must load before drawing a hazard.');
+  }
+  if (!Number.isInteger(variant) || variant < 0 || variant >= DANGER_SHEET.rows ||
+      !Number.isFinite(elapsed)) {
+    throw new Error('Invalid danger sprite frame or animation time.');
+  }
+  const frame = Math.floor(Math.max(0, elapsed) * DANGER_SHEET.fps) %
+    DANGER_SHEET.columns;
+  const sourceX = frame * DANGER_SHEET.frameWidth;
+  const sourceY = variant * DANGER_SHEET.frameHeight;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  if (flipX) {
+    ctx.translate(x + TILE_SIZE, y);
+    ctx.scale(-1, 1);
+    ctx.drawImage(DANGER_SHEET_IMAGE, sourceX, sourceY,
+      DANGER_SHEET.frameWidth, DANGER_SHEET.frameHeight,
+      0, 0, TILE_SIZE, TILE_SIZE);
+  } else {
+    ctx.drawImage(DANGER_SHEET_IMAGE, sourceX, sourceY,
+      DANGER_SHEET.frameWidth, DANGER_SHEET.frameHeight,
+      x, y, TILE_SIZE, TILE_SIZE);
+  }
+  ctx.restore();
 }
 
 /**
@@ -624,10 +1298,27 @@ export function drawTileFlag(ctx, x, y, theme = {}) {
  * @param {number} x   Canvas X (centre)
  * @param {number} y   Canvas Y (centre)
  * @param {number} size  Draw size (default TILE_SIZE * 0.7)
+ * @param {number} variantIndex  Which collectible image to use
  */
-export function drawCollectible(ctx, x, y, id = 'cat-food', size = TILE_SIZE * 0.9, theme = {}, time = 0) {
+export function drawCollectible(ctx, x, y, id = 'cat-food', size = TILE_SIZE * 0.9,
+  theme = {}, time = 0, variantIndex = 0) {
   const collectible = COLLECTIBLES[id] ?? COLLECTIBLES['cat-food'];
-  drawPixels(ctx, collectible.sprite, Math.round(x - size / 2), Math.round(y - size / 2), size, size);
+  if (!COLLECTIBLE_SHEET_IMAGE) throw new Error('Collectible sprites must load before drawing.');
+  const frame = COLLECTIBLE_SPRITE_FRAMES[
+    ((Math.trunc(variantIndex) % COLLECTIBLE_SPRITE_FRAMES.length) +
+      COLLECTIBLE_SPRITE_FRAMES.length) % COLLECTIBLE_SPRITE_FRAMES.length
+  ];
+  const padding = COLLECTIBLE_SPRITE_PADDING;
+  const sourceX = Math.max(0, frame.x - padding);
+  const sourceY = Math.max(0, frame.y - padding);
+  const sourceWidth = frame.width + frame.x - sourceX + padding;
+  const sourceHeight = frame.height + frame.y - sourceY + padding;
+  const scale = size / Math.max(frame.width, frame.height);
+  const width = sourceWidth * scale;
+  const height = sourceHeight * scale;
+  ctx.drawImage(COLLECTIBLE_SHEET_IMAGE,
+    sourceX, sourceY, sourceWidth, sourceHeight,
+    Math.round(x - width / 2), Math.round(y - height / 2), width, height);
   if (theme.variety === 4 && id === 'big-cat-photo' && Math.sin(time * 8) > 0) {
     ctx.fillStyle = PALETTE[theme.sign ?? 10];
     ctx.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), 3, 3);
@@ -951,10 +1642,82 @@ function drawDetailedMargit(ctx, x, y, w, h, facingLeft, frame, powerupMode, ani
  * @param {number} h          Draw height
  * @param {boolean} powerupMode
  * @param {boolean} facingLeft
- * @param {number}  walkFrame  0 or 1
+ * @param {number} frame Animation frame
  */
-export function drawPlayer(ctx, x, y, w, h, powerupMode, facingLeft, frame, animationState = 'idle') {
-  drawDetailedMargit(ctx, x, y, w, h, facingLeft, frame, powerupMode, animationState);
+export function drawPlayer(ctx, x, y, w, h, powerupMode, facingLeft, frame,
+                           animationState = 'idle', transformBaseHeight = h) {
+  if (animationState === 'megaTransform' || animationState === 'megaIdle' ||
+      animationState === 'megaWalk' || animationState === 'megaJog' ||
+      animationState === 'megaRun' || animationState === 'megaThrow') {
+    const transforming = animationState === 'megaTransform';
+    const throwing = animationState === 'megaThrow';
+    const frames = transforming
+      ? MEGA_TRANSFORM_FRAMES
+      : throwing ? MEGA_THROW_FRAMES
+        : animationState === 'megaWalk' ? MEGA_WALK_FRAMES
+          : animationState === 'megaJog' ? MEGA_JOG_FRAMES
+            : animationState === 'megaRun' ? MEGA_RUN_FRAMES : MEGA_IDLE_FRAMES;
+    const spriteFrame = frames[frame % frames.length];
+    if (!spriteFrame) throw new Error('Monster sprites must load before drawing Margit.');
+    const transformGrowth = transforming ? megaTransformGrowth(frame) : 1;
+    const baseHeight = transforming ? transformBaseHeight : h;
+    const drawHeight = transforming
+      ? baseHeight * transformGrowth
+      : h * 1.38 * 1.36;
+    const scale = drawHeight / spriteFrame.sourceHeight * spriteFrame.displayScale;
+    const drawWidth = spriteFrame.sourceWidth * scale;
+    const left = x + w / 2 - drawWidth / 2;
+    const destinationX = spriteFrame.x * scale;
+    const destinationY = y + h - (spriteFrame.contentBottom - spriteFrame.y) * scale;
+
+    ctx.save();
+    if (facingLeft) {
+      ctx.translate(left + drawWidth, 0);
+      ctx.scale(-1, 1);
+    } else {
+      ctx.translate(left, 0);
+    }
+    ctx.drawImage(
+      spriteFrame.image,
+      destinationX, destinationY,
+      spriteFrame.width * scale, spriteFrame.height * scale
+    );
+    ctx.restore();
+    return;
+  }
+
+  const specialSheet = MARGIT_SPECIAL_SHEETS[animationState];
+  const spriteScale = animationState === 'projectile' ? 1.12 : 1;
+  const drawHeight = h * 1.38 * spriteScale;
+  const drawWidth = drawHeight * MARGIT_FRAME_WIDTH / MARGIT_FRAME_HEIGHT;
+  const left = x + w / 2 - drawWidth / 2;
+  const bottomAlignment = animationState === 'projectile' ? 221 / MARGIT_FRAME_HEIGHT : 1;
+  const top = y + h - drawHeight * bottomAlignment;
+  const sourceFrame = specialSheet ? specialSheet.firstFrame + frame : animationState === 'idle' ? 0 : frame;
+  const sourceX = (sourceFrame % 8) * MARGIT_FRAME_WIDTH;
+  const sourceY = specialSheet
+    ? Math.floor(sourceFrame / 8) * MARGIT_FRAME_HEIGHT
+    : MARGIT_ROWS[animationState] ?? MARGIT_ROWS.idle;
+  const image = specialSheet ? margitSpecialSheet : margitSheet;
+
+  ctx.save();
+  if (facingLeft) {
+    ctx.translate(left + drawWidth, top);
+    ctx.scale(-1, 1);
+  } else {
+    ctx.translate(left, top);
+  }
+  ctx.drawImage(
+    image,
+    sourceX, sourceY, MARGIT_FRAME_WIDTH, MARGIT_FRAME_HEIGHT,
+    0, 0, drawWidth, drawHeight
+  );
+  if (powerupMode) {
+    ctx.fillStyle = DETAIL.gold;
+    ctx.fillRect(drawWidth * 0.1, drawHeight * 0.5, 2, 2);
+    ctx.fillRect(drawWidth * 0.85, drawHeight * 0.5, 2, 2);
+  }
+  ctx.restore();
 }
 
 /**
@@ -966,10 +1729,19 @@ export function drawPlayer(ctx, x, y, w, h, powerupMode, facingLeft, frame, anim
  * @param {number} h
  * @param {number} walkFrame 0 or 1
  * @param {boolean} facingLeft
+ * @param {number} appearance Row in the walking spritesheet
  */
-export function drawEnemyGround(ctx, x, y, w, h, walkFrame, facingLeft, variant = 'cart') {
-  const mat = variant === 'can' ? STORE_TILES.catfood : STORE_TILES.cart;
-  drawPixels(ctx, mat, x, y, w, h, facingLeft);
+export function drawEnemyGround(ctx, x, y, w, h, walkFrame, facingLeft, appearance) {
+  const sourceY = ENEMY_WALK_ROWS[appearance];
+  const sourceHeight = ENEMY_WALK_ROWS[appearance + 1] - sourceY;
+  const scale = h * 1.35 / 128;
+  const drawWidth = 144 * scale;
+  const drawHeight = sourceHeight * scale;
+  const column = (facingLeft ? 2 : 4) + walkFrame;
+  ctx.drawImage(
+    enemyWalkSheet, column * 144, sourceY, 144, sourceHeight,
+    x + (w - drawWidth) / 2, y + h - drawHeight, drawWidth, drawHeight
+  );
 }
 
 /**
@@ -979,14 +1751,16 @@ export function drawEnemyGround(ctx, x, y, w, h, walkFrame, facingLeft, variant 
  * @param {number} y
  * @param {number} w
  * @param {number} h
- * @param {boolean} isAirborne
+ * @param {number} frame Jump animation frame
  */
-export function drawEnemyJump(ctx, x, y, w, h, isAirborne, variant = 'package') {
-  let mat = STORE_TILES.package;
-  if (variant === 'bread') mat = pixelArt(['...kkkk...', '..kggggk..', '.kggggggk.', 'kgggkkgggk', 'kggggggggk', '.kggggggk.', '..kkkkkk..', '....kk....']);
-  if (variant === 'fish') mat = pixelArt(['..nnnn....', '.nmmmmn...', 'nnmmmmmn..', 'nnmmmmmmn.', 'nnmmmmmn..', '.nmmmmn...', '..nnnn....', '...n......']);
-  if (variant === 'bottle') mat = pixelArt(['...jjj..', '..jgggj.', '..jgggj.', '..jgggj.', '..jgggj.', '..jgggj.', '..jjjj..', '...jj...']);
-  if (variant === 'can') mat = STORE_TILES.catfood;
-  if (variant === 'ornament') mat = pixelArt(['...jjj..', '..jnnnj.', '.jnmmnnj', '.jnmmnnj', '.jnmmnnj', '..jnnnj.', '...jjj..', '....a...']);
-  drawPixels(ctx, mat, x, y, w, h);
+export function drawEnemyJump(ctx, x, y, w, h, frame) {
+  const sourceWidth = 140;
+  const sourceHeight = 210;
+  const drawHeight = h * 1.5;
+  const drawWidth = drawHeight * sourceWidth / sourceHeight;
+  ctx.drawImage(
+    enemyJumpSheet, frame * 192 + ENEMY_JUMP_CENTERS[frame] - sourceWidth / 2, 0,
+    sourceWidth, sourceHeight,
+    x + (w - drawWidth) / 2, y + h - drawHeight, drawWidth, drawHeight
+  );
 }

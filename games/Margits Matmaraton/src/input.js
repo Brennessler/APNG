@@ -14,6 +14,7 @@ const justPressedSet = new Set();
 const justReleasedSet = new Set();
 
 window.addEventListener('keydown', (e) => {
+  if (e.target instanceof Element && e.target.closest('button, input, select, textarea, [contenteditable="true"]')) return;
   if (!held.has(e.code)) {
     justPressedSet.add(e.code);
   }
@@ -70,3 +71,4 @@ export function jumpJustReleased() {
 export function isPause()   { return justPressedSet.has('KeyP'); }
 export function isMute()    { return justPressedSet.has('KeyM'); }
 export function isRestart() { return justPressedSet.has('Enter'); }
+export function isThrow()   { return justPressedSet.has('KeyX'); }

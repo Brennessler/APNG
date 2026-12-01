@@ -26,10 +26,8 @@ const MOVE_LEFT = 3;
 const MOVE_DOWN = 2;
 const MOVE_RIGHT = 1;
 
-const MIN_SNAKE_SPEED = 25;
-const RUSH_INCR = 5;
-
 const DEFAULT_SNAKE_SPEED = 80;
+const MEDIUM_SNAKE_SPEED = 75;
 
 // On touch devices the snake moves a bit slower (more ms per move) for every
 // difficulty setting.
@@ -223,28 +221,6 @@ SNAKE.Snake =
         isDead = false,
         isPaused = false;
 
-      const modeDropdown = document.getElementById("selectMode");
-      if (modeDropdown) {
-        modeDropdown.addEventListener("change", function (evt) {
-          evt = evt || {};
-          let val = evt.target
-            ? parseInt(evt.target.value)
-            : DEFAULT_SNAKE_SPEED;
-
-          if (isNaN(val)) {
-            val = DEFAULT_SNAKE_SPEED;
-          } else if (val < MIN_SNAKE_SPEED) {
-            val = DEFAULT_SNAKE_SPEED;
-          }
-
-          snakeSpeed = adjustSpeedForDevice(val);
-
-          setTimeout(function () {
-            document.getElementById("game-area").focus();
-          }, 10);
-        });
-      }
-
       // ----- public variables -----
       me.snakeBody = {};
       me.snakeBody["b0"] = new SnakeBlock(); // create snake head
@@ -266,6 +242,7 @@ SNAKE.Snake =
         "",
       );
       me.snakeHead.elm.id = "snake-snakehead-alive";
+      me.snakeHead.elm.dataset.direction = String(lastMove);
       me.snakeHead.elm.className += " snake-snakebody-alive";
 
       // ----- private methods -----
@@ -449,6 +426,7 @@ SNAKE.Snake =
           newHead.elm.id = "snake-snakehead-alive";
           oldHead.elm.id = "";
         }
+        newHead.elm.dataset.direction = String(lastMove);
 
         // check the new spot the snake moved into
 
@@ -506,18 +484,6 @@ SNAKE.Snake =
           return false;
         }
 
-        //Checks if the current selected option is that of "Rush"
-        //If so, "increase" the snake speed
-        const selectDropDown = document.getElementById("selectMode");
-        const selectedOption =
-          selectDropDown.options[selectDropDown.selectedIndex];
-
-        if (selectedOption.text.localeCompare("Rush") == 0) {
-          if (snakeSpeed > adjustSpeedForDevice(MIN_SNAKE_SPEED) + RUSH_INCR) {
-            snakeSpeed -= RUSH_INCR;
-          }
-        }
-
         return true;
       };
 
@@ -527,8 +493,7 @@ SNAKE.Snake =
        */
       me.handleDeath = function () {
         //Reset speed
-        const selectedSpeed = document.getElementById("selectMode").value;
-        snakeSpeed = adjustSpeedForDevice(parseInt(selectedSpeed));
+        snakeSpeed = adjustSpeedForDevice(MEDIUM_SNAKE_SPEED);
 
         handleEndCondition(playingBoard.handleDeath);
       };
@@ -912,7 +877,7 @@ SNAKE.Board =
         elmLengthPanel.innerHTML = "Length: 1";
 
         elmHighscorePanel = document.createElement("div");
-        elmHighscorePanel.className = "snake-panel-component";
+        elmHighscorePanel.className = "snake-panel-component snake-highscore-panel";
         elmHighscorePanel.style.paddingLeft = "0px";
         elmHighscorePanel.style.paddingRight = "0px";
         elmHighscorePanel.style.textAlign = "right";
@@ -1016,8 +981,8 @@ SNAKE.Board =
           fullScreenText = "On Windows, press F11 to play in Full Screen mode.";
         }
         welcomeTxt.innerHTML = isTouchDevice
-          ? "JavaScript Snake<p></p>Use the <strong>on-screen game pad</strong> to play the game.<p></p>"
-          : "JavaScript Snake<p></p>Use the <strong>arrow keys</strong> on your keyboard to play the game. " +
+          ? "Snake<p></p>Use the <strong>on-screen game pad</strong> to play the game.<p></p>"
+          : "Snake<p></p>Use the <strong>arrow keys</strong> on your keyboard to play the game. " +
             fullScreenText +
             "<p></p>";
         const welcomeStart = document.createElement("button");
@@ -1057,7 +1022,7 @@ SNAKE.Board =
         tmpElm.className = elmClassName + " tui-window tui-border-double";
 
         const gameEndTxt = document.createElement("div");
-        gameEndTxt.innerHTML = "JavaScript Snake<p></p>" + message + "<p></p>";
+        gameEndTxt.innerHTML = "Snake<p></p>" + message + "<p></p>";
         const gameEndStart = document.createElement("button");
         gameEndStart.className = "tui-button";
         gameEndStart.appendChild(document.createTextNode("Play Again?"));

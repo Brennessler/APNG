@@ -8,7 +8,6 @@ const mySnakeBoard = new SNAKE.Board({
   width: initialGameWidth,
   height: window.innerHeight,
   premoveOnPause: false,
-  dialogControls: document.getElementById("snake-dialog-controls"),
 });
 
 const gameContainer = mySnakeBoard.getBoardContainer();

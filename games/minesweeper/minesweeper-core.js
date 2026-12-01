@@ -8,7 +8,7 @@
 
     const LEVELS = {
         beginner: { rows: 9, cols: 9, mines: 10 },
-        intermediate: { rows: 16, cols: 16, mines: 40 },
+        intermediate: { rows: 12, cols: 12, mines: 26 },
         expert: { rows: 16, cols: 30, mines: 99 },
     };
 

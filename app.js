@@ -1,11 +1,18 @@
 const STORAGE_KEY = "christmasCalendarState";
 const TOTAL_DOORS = 24;
-const MVP_TEST_MODE = true;
+const CALENDAR_YEAR = 2026;
+const CALENDAR_MONTH = 11;
+const BACKGROUND_MUSIC_VOLUME = 0.22;
 const BACKGROUND_TRACKS = [
   "assets/sound/One Man Quartet - Auld Lang Syne (Smooth Jazz Version).mp3",
   "assets/sound/One Man Quartet - Hark! The Herald Angels Sing (Smooth Jazz Version).mp3",
   "assets/sound/One Man Quartet - Silent Night (Smooth Jazz Version).mp3"
 ];
+const GAME_TRACKS = {
+  snake: "assets/sound/Carol of the Bells - 8-bit ver.mp3",
+  minesweeper: "assets/sound/Winter Wonderland (8-Bit Version).mp3",
+  clicker: "assets/sound/8 Bit Fairytale of New York Remix _ From The Pogues & Kirsty MacColl _ 8 Bit Christmas Music.mp3"
+};
 const STATES = Object.freeze({
   SHELF: "SHELF",
   CASE_ZOOMING: "CASE_ZOOMING",
@@ -45,10 +52,11 @@ const crtScreen = document.querySelector("#crt-screen");
 const screenVideo = document.querySelector("#screen-video");
 const screenImage = document.querySelector("#screen-image");
 const screenGame = document.querySelector("#screen-game");
+const deviceIntroOverlay = document.querySelector("#device-intro-overlay");
+const deviceIntroImage = document.querySelector("#device-intro-image");
 const gameLoading = document.querySelector("#game-loading");
 const gameError = document.querySelector("#game-error");
 const staticAudio = document.querySelector("#static-audio");
-const deviceEquipment = document.querySelector("#device-equipment");
 const radioView = document.querySelector("#radio-view");
 const radioSet = document.querySelector("#radio-set");
 const radioImage = document.querySelector("#radio-image");
@@ -59,6 +67,20 @@ const audioTitle = document.querySelector("#audio-title");
 const backgroundMusic = document.querySelector("#background-music");
 const backgroundMusicToggle = document.querySelector("#background-music-toggle");
 const resetButton = document.querySelector("#reset-calendar");
+const tvStartupAudio = document.querySelector("#tv-startup-audio");
+const tvBeepAudio = document.querySelector("#tv-beep-audio");
+const cassetteIntroAudio = document.querySelector("#cassette-intro-audio");
+const scoreboardOverlay = document.querySelector("#scoreboard-overlay");
+const scoreboardTrigger = document.querySelector("#scoreboard-trigger");
+const scoreboardClose = document.querySelector("#scoreboard-close");
+const scoreboardValues = {
+  snake: document.querySelector("#score-snake"),
+  minesweeper: document.querySelector("#score-minesweeper"),
+  clicker: document.querySelector("#score-clicker"),
+  margit: document.querySelector("#score-margit"),
+  slayridr: document.querySelector("#score-slayridr")
+};
+const scoreboardEntries = [...document.querySelectorAll(".scoreboard-entry")];
 
 let calendarDoors = [];
 let calendarState = { openedDoors: [] };
@@ -71,11 +93,13 @@ let backgroundMusicEnabled = false;
 let backgroundMusicUserChoice = false;
 let backgroundMusicPausedForExperience = false;
 let backgroundMusicPlayRequest = 0;
+let gameMusicActive = false;
+let audioDownloadStarted = false;
 const timers = new Map();
 const pendingMediaCancels = new Set();
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 staticAudio.volume = 0.5;
-backgroundMusic.volume = 0.22;
+backgroundMusic.volume = BACKGROUND_MUSIC_VOLUME;
 
 function updateBackgroundMusicToggle() {
   backgroundMusicToggle.setAttribute("aria-pressed", String(backgroundMusicEnabled));
@@ -123,11 +147,16 @@ function pauseBackgroundMusicForExperience() {
 
 function resumeBackgroundMusicOnShelf() {
   backgroundMusicPausedForExperience = false;
+  gameMusicActive = false;
+  backgroundMusic.loop = false;
+  backgroundMusic.removeAttribute("src");
+  backgroundMusic.load();
+  backgroundMusic.src = BACKGROUND_TRACKS[backgroundTrackIndex];
   playBackgroundMusic();
 }
 
 backgroundMusic.addEventListener("ended", () => {
-  if (!backgroundMusicEnabled) return;
+  if (!backgroundMusicEnabled || gameMusicActive) return;
   backgroundTrackIndex = (backgroundTrackIndex + 1) % BACKGROUND_TRACKS.length;
   backgroundMusic.src = BACKGROUND_TRACKS[backgroundTrackIndex];
   playBackgroundMusic();
@@ -146,6 +175,143 @@ function clearNotice() {
 function showStatus(message) {
   experienceStatus.textContent = message;
   experienceStatus.hidden = message === "";
+}
+
+function getStoredItem(key, description) {
+  try {
+    return localStorage.getItem(key);
+  } catch (error) {
+    console.error(`Could not read ${description} from localStorage.`, error);
+    return undefined;
+  }
+}
+
+function formatScoreNumber(value) {
+  return new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 0 }).format(value);
+}
+
+function formatScoreTime(seconds, showTenths = false) {
+  const units = Math.floor(seconds * (showTenths ? 10 : 1));
+  const wholeSeconds = Math.floor(units / (showTenths ? 10 : 1));
+  const minutes = Math.floor(wholeSeconds / 60);
+  const remainder = String(wholeSeconds % 60).padStart(2, "0");
+  return `${minutes}:${remainder}${showTenths ? `.${units % 10}` : ""}`;
+}
+
+function parseStoredScoreNumber(raw, description) {
+  if (raw === undefined) return null;
+  if (raw === null || raw.trim() === "") return 0;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 0) {
+    console.error(`The stored ${description} is not a valid non-negative number.`);
+    return null;
+  }
+  return value;
+}
+
+function updateScoreboard() {
+  const snakeScore = parseStoredScoreNumber(
+    getStoredItem("jsSnakeHighScore", "Snake high score"),
+    "Snake high score"
+  );
+  scoreboardValues.snake.textContent = snakeScore === null
+    ? "Rekord: —"
+    : `Rekord: ${formatScoreNumber(snakeScore)}`;
+
+  const minesweeperRaw = getStoredItem("christmasCalendar.minesweeper.best", "Minesweeper best time");
+  const legacyMinesweeperRaw = minesweeperRaw === null
+    ? getStoredItem("minesweeper-best", "Minesweeper best time")
+    : minesweeperRaw;
+  let minesweeperTime = null;
+  if (legacyMinesweeperRaw === undefined) {
+    minesweeperTime = null;
+  } else if (legacyMinesweeperRaw !== null) {
+    try {
+      const bestTimes = JSON.parse(legacyMinesweeperRaw);
+      const storedTime = Number(bestTimes?.["intermediate-12x12"]);
+      if (Number.isFinite(storedTime) && storedTime > 0) minesweeperTime = storedTime;
+    } catch (error) {
+      console.error("Could not parse the stored Minesweeper best time.", error);
+    }
+  }
+  scoreboardValues.minesweeper.textContent = minesweeperTime === null
+    ? "Snabbast: —"
+    : `Snabbast: ${formatScoreTime(minesweeperTime)}`;
+
+  const clickerRaw = getStoredItem("winniegaming-cookie-clicker-v1", "Clicker balance");
+  let clickerScore = 0;
+  if (clickerRaw === undefined) {
+    clickerScore = null;
+  } else if (clickerRaw !== null) {
+    try {
+      const savedGame = JSON.parse(clickerRaw);
+      clickerScore = Number(savedGame.score);
+      if (!Number.isFinite(clickerScore) || clickerScore < 0) {
+        console.error("The stored Clicker balance is not a valid non-negative number.");
+        clickerScore = null;
+      }
+    } catch (error) {
+      console.error("Could not parse the stored Clicker balance.", error);
+      clickerScore = null;
+    }
+  }
+  scoreboardValues.clicker.textContent = clickerScore === null
+    ? "Pengar: —"
+    : `Pengar: ${formatScoreNumber(clickerScore)} kr`;
+
+  const margitRaw = getStoredItem("margitsMatmaratonLastRun", "Margits Matmaraton results");
+  let margitStats = null;
+  if (margitRaw === undefined) {
+    margitStats = undefined;
+  } else if (margitRaw !== null) {
+    try {
+      const savedStats = JSON.parse(margitRaw);
+      if (
+        Number.isFinite(savedStats.score) &&
+        Number.isFinite(savedStats.deaths) &&
+        Number.isFinite(savedStats.elapsedSeconds) &&
+        savedStats.score >= 0 &&
+        savedStats.deaths >= 0 &&
+        savedStats.elapsedSeconds >= 0
+      ) {
+        margitStats = savedStats;
+      } else {
+        console.error("The stored Margits Matmaraton results are invalid.");
+      }
+    } catch (error) {
+      console.error("Could not parse the stored Margits Matmaraton results.", error);
+    }
+  }
+  scoreboardValues.margit.textContent = margitStats === undefined
+    ? "Resultat: —"
+    : margitStats === null
+      ? "Ingen avslutad runda"
+      : `Poäng: ${formatScoreNumber(margitStats.score)} · Dödsfall: ${formatScoreNumber(margitStats.deaths)} · Tid: ${formatScoreTime(margitStats.elapsedSeconds)}`;
+
+  const slayridrTime = parseStoredScoreNumber(
+    getStoredItem("fast_race_time", "Slayridr best three-lap race"),
+    "Slayridr best three-lap race"
+  );
+  scoreboardValues.slayridr.textContent = slayridrTime === null || slayridrTime === 0
+    ? "Bästa bantid: —"
+    : `Bästa bantid: ${formatScoreTime(slayridrTime, true)}`;
+
+  for (const entry of scoreboardEntries) {
+    entry.hidden = !isDateAvailable(Number(entry.dataset.day));
+  }
+}
+
+function openScoreboard() {
+  updateScoreboard();
+  scoreboardOverlay.hidden = false;
+  document.body.classList.add("scoreboard-open");
+  scoreboardClose.focus();
+}
+
+function closeScoreboard() {
+  scoreboardOverlay.hidden = true;
+  document.body.classList.remove("scoreboard-open");
+  scoreboardTrigger.focus();
 }
 
 function normalizeOpenedDoors(value) {
@@ -183,14 +349,22 @@ function isDoorOpened(day) {
 }
 
 function isDateAvailable(day) {
-  if (MVP_TEST_MODE) return true;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("unlockAll") === "true") return true;
+  const simulatedDay = params.get("day");
+  if (simulatedDay !== null && /^\d+$/.test(simulatedDay)) {
+    const value = Number(simulatedDay);
+    if (Number.isSafeInteger(value) && value >= 1 && value <= TOTAL_DOORS) return day <= value;
+  }
   const today = new Date();
-  return today.getMonth() === 11 && day <= today.getDate();
+  if (today.getFullYear() !== CALENDAR_YEAR) return today.getFullYear() > CALENDAR_YEAR;
+  if (today.getMonth() !== CALENDAR_MONTH) return today.getMonth() > CALENDAR_MONTH;
+  return day <= today.getDate();
 }
 
 function getDoorState(day) {
-  if (isDoorOpened(day)) return "opened";
-  return isDateAvailable(day) ? "available" : "locked";
+  if (!isDateAvailable(day)) return "locked";
+  return isDoorOpened(day) ? "opened" : "available";
 }
 
 function markDoorOpened(day) {
@@ -233,12 +407,22 @@ function updateDoorStates() {
     const day = Number(button.dataset.day);
     const state = getDoorState(day);
     button.dataset.state = state;
+    button.hidden = state === "locked";
     button.disabled = state === "locked";
     const door = calendarDoors.find((item) => item.day === day);
     button.setAttribute("aria-label", `Door ${day}: ${door.title}. ${state}.`);
     if (state === "opened") openedCount += 1;
   });
   openCount.textContent = `${openedCount} of ${TOTAL_DOORS} opened`;
+}
+
+let availabilityTimer;
+function refreshCalendarAvailability() {
+  window.clearTimeout(availabilityTimer);
+  updateDoorStates();
+  const nextMidnight = new Date();
+  nextMidnight.setHours(24, 0, 0, 0);
+  availabilityTimer = window.setTimeout(refreshCalendarAvailability, Math.max(1, nextMidnight - Date.now()));
 }
 
 function addTimer(callback, duration) {
@@ -371,11 +555,17 @@ function pauseAndReset(media) {
 }
 
 function clearPlayback() {
-  [screenVideo, audioPlayer, staticAudio].forEach((media) => {
+  [screenVideo, audioPlayer, staticAudio, tvStartupAudio, tvBeepAudio, cassetteIntroAudio].forEach((media) => {
     pauseAndReset(media);
     media.removeAttribute("src");
     media.load();
   });
+  pauseAndReset(backgroundMusic);
+  backgroundMusic.volume = BACKGROUND_MUSIC_VOLUME;
+  backgroundMusic.loop = false;
+  backgroundMusic.removeAttribute("src");
+  backgroundMusic.load();
+  gameMusicActive = false;
   screenVideo.hidden = true;
   screenVideo.controls = false;
   screenImage.hidden = true;
@@ -384,6 +574,7 @@ function clearPlayback() {
   if (document.activeElement === screenGame) experienceClose.focus();
   screenGame.hidden = true;
   screenGame.title = "";
+  delete screenGame.dataset.gameId;
   screenGame.src = "about:blank";
   if (screenLive) {
     screenLive.remove();
@@ -401,6 +592,7 @@ function resetView() {
   cancelPendingMedia();
   clearPlayback();
   currentDoor = null;
+  audioDownloadStarted = false;
   experience.classList.remove("is-closing", "is-case-open", "is-media-removing");
   caseFront.classList.remove("is-open");
   caseAnimation.hidden = false;
@@ -410,6 +602,8 @@ function resetView() {
   deviceView.hidden = true;
   deviceView.classList.remove("is-visible");
   tvStack.hidden = true;
+  deviceIntroOverlay.hidden = true;
+  deviceIntroImage.removeAttribute("src");
   radioView.hidden = true;
   tvOff.hidden = false;
   radioSet.classList.remove("is-inserting", "is-playing");
@@ -418,7 +612,6 @@ function resetView() {
   tvOff.removeAttribute("src");
   tvFrame.removeAttribute("src");
   tvGlass.removeAttribute("src");
-  deviceEquipment.removeAttribute("src");
   showStatus("");
 }
 
@@ -429,10 +622,18 @@ function getCenteredCaseSize() {
 
 // The shared case moves through zoom, hinged-front opening, and media-removal states.
 async function openDoor(door, button) {
-  if (currentState !== STATES.SHELF || (!MVP_TEST_MODE && !isDateAvailable(door.day))) return;
+  if (currentState !== STATES.SHELF) return;
+  if (!isDateAvailable(door.day)) {
+    updateDoorStates();
+    showNotice(`Den här luckan öppnas den ${door.day} december.`);
+    return;
+  }
+  updateDoorStates();
+  clearNotice();
   startBackgroundMusicForDoor();
   currentState = STATES.CASE_ZOOMING;
   currentDoor = door;
+  audioDownloadStarted = false;
   lastFocusedDoor = button;
   markDoorOpened(door.day);
   updateDoorStates();
@@ -495,8 +696,7 @@ async function presentDestination(door) {
   } catch (error) {
     if (currentState !== STATES.CLOSING) {
       console.error(`Could not prepare content for door ${door.day}.`, error);
-      const contentReference = door.source || `YouTube video ${door.videoId}`;
-      showStatus(`Door ${door.day}: could not load ${contentReference}. ${error.message}`);
+      showStatus(`Door ${door.day}: content could not be loaded. Please try again later.`);
       currentState = STATES.CONTENT_PLAYING;
     }
   }
@@ -506,7 +706,7 @@ function stopStaticAudio() {
   pauseAndReset(staticAudio);
 }
 
-async function playStaticSegment(door, duration) {
+async function playStaticSegment(door, duration, activeState = STATES.DEVICE_LOADING) {
   const staticVideoPath = "assets/TV/static.mp4";
   const staticAudioPath = "assets/sound/static.mp3";
   stopStaticAudio();
@@ -520,7 +720,7 @@ async function playStaticSegment(door, duration) {
   screenVideo.src = staticVideoPath;
   screenVideo.load();
   await waitForMedia(screenVideo, staticVideoPath);
-  if (currentState !== STATES.DEVICE_LOADING) return false;
+  if (currentState !== activeState) return false;
 
   const visualPlayback = screenVideo.play();
   staticAudio.play().catch((error) => {
@@ -543,11 +743,53 @@ async function playStaticSegment(door, duration) {
   screenVideo.removeAttribute("src");
   screenVideo.load();
   screenVideo.hidden = true;
-  return currentState === STATES.DEVICE_LOADING;
+  return currentState === activeState;
 }
 
-// Both VCR and NES use the same off → static → test card startup sequence.
-async function playTvStartup(door) {
+async function playStartupSound(media, path, door, description) {
+  pauseAndReset(media);
+  media.src = path;
+  media.load();
+  try {
+    await waitForMedia(media, path, "canplay");
+    if (currentState !== STATES.DEVICE_LOADING) return null;
+    await media.play();
+    return Number.isFinite(media.duration) && media.duration > 0 ? media.duration * 1000 : null;
+  } catch (error) {
+    if (currentState === STATES.DEVICE_LOADING) {
+      console.warn(`${description} could not play for door ${door.day}; continuing without it.`, error);
+    }
+    return null;
+  }
+}
+
+async function playDeviceIntro(door) {
+  const imagePath = door.destinationView === "vcr" ? "assets/TV/VCR.png" : "assets/TV/NES.png";
+  tvStack.hidden = true;
+  deviceIntroImage.src = imagePath;
+  deviceIntroOverlay.hidden = false;
+  showStatus(`Starting the device for door ${door.day}…`);
+  await waitForImage(deviceIntroImage, imagePath);
+  if (currentState !== STATES.DEVICE_LOADING) return false;
+
+  const introDuration = await playStartupSound(
+    tvStartupAudio,
+    "assets/sound/NES.mp3",
+    door,
+    "NES startup sound"
+  );
+  if (currentState !== STATES.DEVICE_LOADING) return false;
+  const duration = introDuration ?? 816;
+  await wait(duration);
+  if (currentState !== STATES.DEVICE_LOADING) return false;
+  pauseAndReset(tvStartupAudio);
+  deviceIntroOverlay.hidden = true;
+  deviceIntroImage.removeAttribute("src");
+  return duration;
+}
+
+// The television starts silently, then tunes through static and a picture card.
+async function playTvStartup(door, silentStartDuration) {
   screenVideo.hidden = true;
   screenImage.hidden = true;
   tvOff.hidden = false;
@@ -558,7 +800,8 @@ async function playTvStartup(door) {
     waitForImage(tvGlass, tvGlass.dataset.src)
   ]);
   if (currentState !== STATES.DEVICE_LOADING) return false;
-  await wait(reducedMotion.matches ? 40 : 320);
+
+  await wait(silentStartDuration);
   if (currentState !== STATES.DEVICE_LOADING) return false;
 
   tvOff.hidden = true;
@@ -566,15 +809,23 @@ async function playTvStartup(door) {
   const staticFinished = await playStaticSegment(door, reducedMotion.matches ? 80 : 650);
   if (!staticFinished || currentState !== STATES.DEVICE_LOADING) return false;
 
-  showStatus(`Displaying the test card for door ${door.day}…`);
+  showStatus(`Fine-tuning the TV picture for door ${door.day}…`);
   screenImage.hidden = false;
   await waitForImage(screenImage, "assets/TV/testbild.png");
   if (currentState !== STATES.DEVICE_LOADING) return false;
-  await wait(reducedMotion.matches ? 100 : 950);
+  const beepDuration = await playStartupSound(
+    tvBeepAudio,
+    "assets/sound/beep.mp3",
+    door,
+    "TV picture cue"
+  );
   if (currentState !== STATES.DEVICE_LOADING) return false;
+  await wait(Math.max(reducedMotion.matches ? 100 : 950, beepDuration ?? 0));
+  if (currentState !== STATES.DEVICE_LOADING) return false;
+  pauseAndReset(tvBeepAudio);
   screenImage.hidden = true;
   screenImage.removeAttribute("src");
-  return true;
+  return await playStaticSegment(door, reducedMotion.matches ? 80 : 650);
 }
 
 function handleGameFrameKeydown(event) {
@@ -584,11 +835,31 @@ function handleGameFrameKeydown(event) {
   }
 }
 
+function startGameMusic(door) {
+  const track = GAME_TRACKS[door.gameId];
+  if (!track || !backgroundMusicEnabled) return;
+  backgroundMusicPlayRequest += 1;
+  pauseAndReset(backgroundMusic);
+  backgroundMusic.volume = door.gameId === "minesweeper" ? 0.11 : BACKGROUND_MUSIC_VOLUME;
+  backgroundMusic.loop = true;
+  backgroundMusic.src = track;
+  backgroundMusic.load();
+  gameMusicActive = true;
+  const playback = backgroundMusic.play();
+  if (playback) {
+    playback.catch((error) => {
+      console.warn(`Game music could not start for door ${door.day}.`, error);
+      showStatus("Game music could not start in this browser.");
+    });
+  }
+}
+
 async function playGame(door) {
   const gamePath = door.source;
   screenVideo.hidden = true;
   screenImage.hidden = true;
   screenGame.title = `${door.gameTitle} game`;
+  screenGame.dataset.gameId = door.gameId;
   screenGame.hidden = false;
   gameError.hidden = true;
   gameLoading.hidden = false;
@@ -610,6 +881,7 @@ async function playGame(door) {
     );
     gameLoading.hidden = true;
     showStatus("");
+    startGameMusic(door);
     screenGame.focus();
     if (gameFocusTarget) gameFocusTarget.focus();
   } catch (error) {
@@ -641,10 +913,10 @@ function playLiveVideo(door) {
 // TV content uses the same clipped CRT and layered frame/glass for VHS and NES.
 async function playTelevision(door) {
   radioView.hidden = true;
+  const silentStartDuration = await playDeviceIntro(door);
+  if (silentStartDuration === false || currentState !== STATES.DEVICE_LOADING) return;
   tvStack.hidden = false;
-  deviceEquipment.src = door.destinationView === "vcr" ? "assets/TV/VCR.png" : "assets/TV/NES.png";
-  deviceEquipment.alt = door.destinationView === "vcr" ? "VHS video cassette recorder" : "Nintendo Entertainment System";
-  const startupFinished = await playTvStartup(door);
+  const startupFinished = await playTvStartup(door, silentStartDuration);
   if (!startupFinished || currentState !== STATES.DEVICE_LOADING) return;
 
   if (door.contentType === "game") {
@@ -674,6 +946,42 @@ async function playTelevision(door) {
   showStatus("");
 }
 
+function downloadFile(path, day) {
+  const link = document.createElement("a");
+  link.href = path;
+  link.download = path.split("/").pop();
+  document.body.append(link);
+  link.click();
+  link.remove();
+  console.info(`Started the download for door ${day}.`);
+}
+
+async function finishVideoPlayback(door, activeState) {
+  try {
+    const staticFinished = await playStaticSegment(
+      door,
+      reducedMotion.matches ? 80 : 650,
+      activeState
+    );
+    if (!staticFinished || currentDoor !== door || currentState !== activeState) return;
+    showStatus("");
+  } catch (error) {
+    if (currentDoor !== door || currentState !== activeState) return;
+    console.error(`Could not play end-of-video static for door ${door.day}.`, error);
+    showStatus(`Door ${door.day}: static could not play; continuing to a black screen.`);
+    screenVideo.pause();
+    screenVideo.removeAttribute("src");
+    screenVideo.load();
+    screenVideo.hidden = true;
+  }
+
+  if (currentDoor !== door || currentState !== activeState) return;
+  screenVideo.hidden = true;
+  await wait(reducedMotion.matches ? 0 : 1000);
+  if (currentDoor !== door || currentState !== activeState) return;
+  if (door.downloadAfterVideo) downloadFile(door.downloadAfterVideo, door.day);
+}
+
 // Radio/audio starts only after the cassette reaches the stereo compartment.
 async function playRadio(door) {
   tvStack.hidden = true;
@@ -681,17 +989,23 @@ async function playRadio(door) {
   radioImage.src = radioImage.dataset.idleSrc;
   radioCassette.src = radioCassette.dataset.src;
   radioSet.classList.add("is-inserting");
+  cassetteIntroAudio.src = "assets/sound/cassette (mp3cut.net).mp3";
+  cassetteIntroAudio.load();
   audioPlayer.src = door.source;
   audioPlayer.load();
-  showStatus(`Loading audio for door ${door.day}…`);
-  await wait(reducedMotion.matches ? 50 : 650);
+  showStatus(`Loading cassette and audio for door ${door.day}…`);
+  await Promise.all([
+    waitForMedia(cassetteIntroAudio, "assets/sound/cassette (mp3cut.net).mp3", "canplay"),
+    waitForMedia(audioPlayer, door.source, "canplay")
+  ]);
   if (currentState !== STATES.DEVICE_LOADING) return;
 
+  await cassetteIntroAudio.play();
+  await wait(2000);
+  if (currentState !== STATES.DEVICE_LOADING) return;
   radioSet.classList.remove("is-inserting");
   radioSet.classList.add("is-playing");
   radioImage.src = radioImage.dataset.playingSrc;
-  await waitForMedia(audioPlayer, door.source, "canplay");
-  if (currentState !== STATES.DEVICE_LOADING) return;
   await audioPlayer.play();
   audioToggle.textContent = "Pause";
   showStatus("");
@@ -758,6 +1072,20 @@ function validateCalendarData(data) {
     } else if (door.videoId !== undefined) {
       throw new TypeError(`Door ${door.day} has a YouTube video ID but is not live content.`);
     }
+    if (door.downloadAfterVideo !== undefined &&
+      (door.contentType !== "video" || typeof door.downloadAfterVideo !== "string" ||
+        !door.downloadAfterVideo || door.downloadAfterVideo.startsWith("/") ||
+        new URL(door.downloadAfterVideo, document.baseURI).origin !== location.origin ||
+        !door.downloadAfterVideo.split("/").pop())) {
+      throw new TypeError(`Door ${door.day} needs a same-origin relative download path for video content.`);
+    }
+    if (door.downloadAfterAudio !== undefined &&
+      (door.contentType !== "audio" || typeof door.downloadAfterAudio !== "string" ||
+        !door.downloadAfterAudio || door.downloadAfterAudio.startsWith("/") ||
+        new URL(door.downloadAfterAudio, document.baseURI).origin !== location.origin ||
+        !door.downloadAfterAudio.split("/").pop())) {
+      throw new TypeError(`Door ${door.day} needs a same-origin relative download path for audio content.`);
+    }
     if (days.has(door.day)) throw new TypeError(`calendar.json contains day ${door.day} more than once.`);
     days.add(door.day);
     const expectedDestination = door.mediaType === "vhs" ? "vcr" : door.mediaType === "cassette" ? "radio" : "nes";
@@ -782,6 +1110,23 @@ async function initializeCalendar() {
   }
 }
 
+screenVideo.addEventListener("ended", () => {
+  if (!currentDoor || currentDoor.contentType !== "video" ||
+    (currentState !== STATES.DEVICE_LOADING && currentState !== STATES.CONTENT_PLAYING) ||
+    screenVideo.currentSrc !== new URL(currentDoor.source, document.baseURI).href) return;
+
+  void finishVideoPlayback(currentDoor, currentState);
+});
+
+audioPlayer.addEventListener("timeupdate", () => {
+  if (!currentDoor || currentDoor.contentType !== "audio" || !currentDoor.downloadAfterAudio ||
+    audioDownloadStarted || audioPlayer.currentTime < 15 ||
+    currentState !== STATES.CONTENT_PLAYING) return;
+
+  audioDownloadStarted = true;
+  downloadFile(currentDoor.downloadAfterAudio, currentDoor.day);
+});
+
 audioToggle.addEventListener("click", async () => {
   if (audioPlayer.paused) {
     try {
@@ -799,6 +1144,22 @@ audioToggle.addEventListener("click", async () => {
 
 backgroundMusicToggle.addEventListener("click", () => {
   setBackgroundMusicEnabled(!backgroundMusicEnabled, true);
+});
+
+scoreboardTrigger.addEventListener("click", openScoreboard);
+scoreboardClose.addEventListener("click", closeScoreboard);
+scoreboardOverlay.addEventListener("click", (event) => {
+  if (event.target === scoreboardOverlay) closeScoreboard();
+});
+scoreboardOverlay.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeScoreboard();
+    return;
+  }
+  if (event.key !== "Tab") return;
+  event.preventDefault();
+  scoreboardClose.focus();
 });
 
 experienceClose.addEventListener("click", closeExperience);
@@ -831,5 +1192,9 @@ document.addEventListener("keydown", (event) => {
   }
 });
 resetButton.addEventListener("click", resetCalendar);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshCalendarAvailability();
+});
 
 initializeCalendar();
+refreshCalendarAvailability();

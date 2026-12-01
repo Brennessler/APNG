@@ -1,7 +1,7 @@
 /**
  * @module constants
  * Global constants: tile sizes, physics values, and the custom 16-color palette.
- * All graphics are drawn procedurally – no external image assets.
+ * Most scenery is drawn procedurally; characters use spritesheets.
  */
 
 /** Logical tile size in canvas pixels (each "pixel" is drawn 2× via CSS scaling). */
@@ -34,6 +34,8 @@ export const TILE_SOLID    = 1;   // full solid block
 export const TILE_PLATFORM = 2;   // one-way platform (can jump through)
 export const TILE_SPIKE    = 3;   // instant-kill hazard
 export const TILE_GOAL     = 4;   // level exit flag tile
+export const TILE_SLIDE_LEFT  = 5; // triangular block with bottom-right right angle
+export const TILE_SLIDE_RIGHT = 6; // triangular block with bottom-left right angle
 
 // ---------------------------------------------------------------------------
 // Own 16-colour palette — inspired by the 8-bit era, entirely original

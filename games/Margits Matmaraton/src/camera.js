@@ -31,7 +31,9 @@ export class Camera {
 
     // Desired camera top-left so that the target is centred on screen
     const desiredX = targetX - CANVAS_W / 2;
-    const desiredY = targetY - CANVAS_H / 2;
+    const screenY = targetY - this.y;
+    const desiredY = screenY < CANVAS_H * 0.35 ? targetY - CANVAS_H * 0.35
+      : screenY > CANVAS_H * 0.65 ? targetY - CANVAS_H * 0.65 : this.y;
 
     this.x += (desiredX - this.x) * smoothing * dt;
     this.y += (desiredY - this.y) * smoothing * dt;
@@ -39,6 +41,16 @@ export class Camera {
     // Clamp to level bounds
     this.x = Math.max(0, Math.min(this.x, this._levelW - CANVAS_W));
     this.y = Math.max(0, Math.min(this.y, this._levelH - CANVAS_H));
+  }
+
+  snap(targetX, targetY) {
+    this.x = Math.max(0, Math.min(targetX - CANVAS_W / 2, this._levelW - CANVAS_W));
+    this.y = Math.max(0, Math.min(targetY - CANVAS_H / 2, this._levelH - CANVAS_H));
+  }
+
+  panBy(dx, dy) {
+    this.x = Math.max(0, Math.min(this.x + dx, this._levelW - CANVAS_W));
+    this.y = Math.max(0, Math.min(this.y + dy, this._levelH - CANVAS_H));
   }
 
   /**

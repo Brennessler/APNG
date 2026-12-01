@@ -24,7 +24,7 @@ body {
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    padding: clamp(10px, 3vw, 20px);
+    padding: clamp(2px, 1vw, 6px);
     background: #050607;
     color: var(--ink);
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -34,52 +34,33 @@ body {
 }
 
 .app {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(62px, 15vw, 90px);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "board hud" "board status";
+    gap: 4px;
     width: 100%;
     height: 100%;
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    padding: clamp(6px, 1.5vh, 10px);
+    padding: clamp(2px, 1vh, 6px);
     background: var(--panel);
     border: 1px solid var(--panel-edge);
     border-radius: 4px;
 }
 
-.topbar { display: flex; justify-content: center; margin-bottom: 5px; }
-
-.levels { display: flex; width: min(100%, 300px); gap: 6px; justify-content: center; }
-.level {
-    background: transparent;
-    color: var(--dim);
-    border: 1px solid var(--panel-edge);
-    border-radius: 3px;
-    padding: 4px 10px;
-    font-size: clamp(10px, 2.4vmin, 12px);
-    cursor: pointer;
-    transition: all .15s ease;
-    white-space: nowrap;
-    flex: 1;
-}
-.level:hover { color: var(--ink); border-color: var(--dim); }
-.level.active {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #21180b;
-    font-weight: 700;
-}
-
 .hud {
+    grid-area: hud;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
+    justify-content: space-evenly;
     background: var(--cell-open);
     border: 1px solid var(--panel-edge);
     border-radius: 3px;
-    padding: 3px 8px;
-    margin-bottom: 4px;
-    flex: 0 0 auto;
+    min-height: 0;
+    padding: 2px;
 }
 
 .counter {
@@ -106,8 +87,8 @@ body {
 .reset:active { transform: scale(.92); }
 
 .board-wrap {
+    grid-area: board;
     display: flex;
-    flex: 1 1 auto;
     align-items: center;
     justify-content: center;
     min-width: 0;
@@ -116,8 +97,9 @@ body {
 }
 
 .board {
+    position: relative;
     display: grid;
-    gap: 2px;
+    gap: 1px;
     margin: auto;
     width: max-content;
     flex: 0 0 auto;
@@ -164,13 +146,13 @@ body {
 
 .app.won .reset { content: ""; }
 .statusbar {
+    grid-area: status;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    margin-top: 4px;
-    min-height: 24px;
-    flex: 0 0 auto;
+    min-width: 0;
 }
 
 .flag-mode {
@@ -178,7 +160,7 @@ body {
     color: var(--dim);
     border: 1px solid var(--panel-edge);
     border-radius: 3px;
-    padding: 3px 8px;
+    padding: 3px 5px;
     font-size: 11px;
     cursor: pointer;
     white-space: nowrap;
@@ -193,11 +175,15 @@ body {
 .best { color: var(--dim); font-size: 11px; }
 
 .banner {
-    grid-column: 1 / -1;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
     text-align: center;
     font-size: 12px;
     font-weight: 700;
     padding: 4px;
+    background: var(--panel);
     animation: fadein .4s ease;
 }
 .banner.win { color: var(--accent); }
@@ -205,9 +191,8 @@ body {
 @keyframes fadein { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; } }
 
 @media (max-height: 220px) {
-    .app { padding: 4px; }
-    .topbar { margin-bottom: 2px; }
-    .level { padding: 2px 6px; }
-    .hud { padding: 1px 5px; margin-bottom: 2px; }
-    .statusbar { min-height: 20px; margin-top: 2px; }
+    .app { padding: 2px; }
+    .counter { font-size: 13px; }
+    .reset { font-size: 16px; }
+    .statusbar { gap: 2px; }
 }

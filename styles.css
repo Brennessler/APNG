@@ -17,10 +17,27 @@ body {
   margin: 0;
   color: var(--cream);
   overflow-x: hidden;
-  background: #0d0b0a;
+  background-color: #16090a;
+  background-image:
+    radial-gradient(ellipse 82% 76% at 12% 8%,
+      rgba(150, 65, 30, .28) 0%, rgba(100, 35, 22, .18) 32%,
+      rgba(70, 25, 20, .08) 58%, transparent 82%),
+    radial-gradient(ellipse 68% 60% at 24% 42%,
+      rgba(100, 35, 22, .13), transparent 78%),
+    radial-gradient(ellipse 66% 58% at 88% 84%,
+      rgba(0, 0, 0, .42), transparent 78%),
+    repeating-linear-gradient(3deg,
+      rgba(255, 232, 205, .006) 0 1px, transparent 1px 13px),
+    linear-gradient(128deg,
+      rgba(255, 218, 172, .035), transparent 43%, rgba(0, 0, 0, .16)),
+    linear-gradient(180deg, #1b0b0c 0%, #16090a 52%, #0d0607 100%);
 }
 
 body.experience-open {
+  overflow: hidden;
+}
+
+body.scoreboard-open {
   overflow: hidden;
 }
 
@@ -34,7 +51,7 @@ button {
   width: 100%;
   min-height: 100vh;
   place-items: center;
-  background: #0d0b0a;
+  background: transparent;
 }
 
 .notice {
@@ -53,18 +70,148 @@ button {
   transform: translateX(-50%);
 }
 
-/* The shelf scene keeps a fixed background aspect ratio so case coordinates stay anchored. */
+.calendar-frame {
+  --frame-outer: clamp(11px, 1.55vw, 24px);
+  --frame-bevel: clamp(4px, .6vw, 9px);
+  --frame-brass: clamp(2px, .2vw, 3px);
+  --frame-reveal: clamp(4px, .6vw, 9px);
+  --frame-seam: clamp(10px, 1.2vw, 20px);
+  --frame-total: calc(var(--frame-outer) + var(--frame-bevel) +
+    var(--frame-brass) + var(--frame-reveal));
+  position: relative;
+  width: min(
+    calc(100vw - 24px),
+    calc(150vh - var(--frame-total) - 48px),
+    calc(1536px + var(--frame-total) + var(--frame-total))
+  );
+  padding: var(--frame-outer);
+  border: 1px solid #100806;
+  border-radius: 2px;
+  background:
+    linear-gradient(180deg,
+      rgba(185, 121, 61, .32) 0%, rgba(109, 56, 29, .12) 14%,
+      transparent 38%, transparent 70%, rgba(0, 0, 0, .48) 100%),
+    linear-gradient(90deg,
+      rgba(109, 56, 29, .65) 0%, rgba(43, 20, 12, .12) 24%,
+      rgba(24, 11, 7, .68) 100%),
+    linear-gradient(135deg, #6d381d 0%, #4b2515 34%, #2b140c 66%, #180b07 100%);
+  box-shadow:
+    8px 12px 20px rgba(0, 0, 0, .55),
+    18px 28px 55px rgba(0, 0, 0, .55),
+    30px 45px 100px rgba(0, 0, 0, .35),
+    -8px -8px 30px rgba(150, 65, 30, .07),
+    0 3px 8px rgba(0, 0, 0, .85);
+  pointer-events: none;
+}
+
+.calendar-frame::before {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border: 1px solid rgba(16, 8, 6, .86);
+  background:
+    linear-gradient(45deg, transparent 47%, rgba(16, 8, 6, .82) 49%,
+      rgba(185, 121, 61, .3) 51%, transparent 54%)
+      top left / var(--frame-seam) var(--frame-seam) no-repeat,
+    linear-gradient(135deg, transparent 47%, rgba(16, 8, 6, .82) 49%,
+      rgba(185, 121, 61, .3) 51%, transparent 54%)
+      top right / var(--frame-seam) var(--frame-seam) no-repeat,
+    linear-gradient(135deg, transparent 47%, rgba(16, 8, 6, .82) 49%,
+      rgba(0, 0, 0, .38) 51%, transparent 54%)
+      bottom left / var(--frame-seam) var(--frame-seam) no-repeat,
+    linear-gradient(45deg, transparent 47%, rgba(16, 8, 6, .82) 49%,
+      rgba(0, 0, 0, .38) 51%, transparent 54%)
+      bottom right / var(--frame-seam) var(--frame-seam) no-repeat;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 224, 190, .34),
+    inset 1px 0 3px rgba(255, 194, 131, .13),
+    inset 0 -5px 9px rgba(0, 0, 0, .88),
+    inset -4px 0 8px rgba(0, 0, 0, .78);
+  content: "";
+  pointer-events: none;
+}
+
+.frame-inner-bevel,
+.frame-brass,
+.frame-recess {
+  position: relative;
+  pointer-events: none;
+}
+
+.frame-inner-bevel {
+  padding: var(--frame-bevel);
+  background:
+    linear-gradient(180deg,
+      rgba(185, 121, 61, .38) 0%, rgba(154, 91, 44, .18) 8%,
+      transparent 25%, transparent 82%, rgba(0, 0, 0, .6) 100%),
+    linear-gradient(90deg,
+      rgba(109, 56, 29, .44) 0%, transparent 22%, rgba(0, 0, 0, .52) 100%),
+    linear-gradient(135deg, #9a5b2c 0%, #6d381d 16%, #4b2515 40%,
+      #2b140c 70%, #180b07 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(16, 8, 6, .9),
+    inset 0 1px 2px rgba(255, 230, 190, .42),
+    inset 2px 0 4px rgba(255, 194, 131, .17),
+    inset 0 -5px 9px rgba(0, 0, 0, .94),
+    inset -4px 0 8px rgba(0, 0, 0, .88);
+}
+
+.frame-brass {
+  padding: var(--frame-brass);
+  background:
+    linear-gradient(180deg, rgba(193, 147, 72, .24), transparent 38%, rgba(0, 0, 0, .42)),
+    linear-gradient(135deg, #9b6a2c 0%, #c19348 7%, #73501e 38%,
+      #49300f 72%, #36220c 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(16, 8, 6, .9),
+    inset 0 1px 1px rgba(255, 226, 164, .34),
+    inset 1px 0 2px rgba(230, 180, 103, .16),
+    inset 0 -2px 3px rgba(0, 0, 0, .78),
+    inset -2px 0 3px rgba(0, 0, 0, .58);
+}
+
+.frame-recess {
+  padding: var(--frame-reveal);
+  background: #050303;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, .92),
+    inset 0 9px 18px rgba(0, 0, 0, .98),
+    inset 5px 0 11px rgba(0, 0, 0, .84),
+    inset -5px 0 12px rgba(0, 0, 0, .94),
+    inset 0 -3px 10px rgba(120, 50, 24, .12);
+}
+
+/* The shelf scene keeps its aspect ratio so door coordinates stay anchored. */
 .shelf-scene {
   position: relative;
-  width: min(100vw, 150vh, 1536px);
+  width: 100%;
   aspect-ratio: 3 / 2;
   background: #0d0b0a url("assets/background/background.png") center / contain no-repeat;
+  pointer-events: auto;
   isolation: isolate;
 }
 
 .shelf-cases {
   position: absolute;
   inset: 0;
+}
+
+.scoreboard-trigger {
+  position: absolute;
+  z-index: 8;
+  top: 54%;
+  left: .7%;
+  width: 11.7%;
+  height: 29%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.scoreboard-trigger:focus-visible {
+  outline: 3px solid rgba(255, 240, 184, .8);
+  outline-offset: -3px;
 }
 
 .shelf-case {
@@ -115,9 +262,8 @@ button {
   filter: saturate(.72) brightness(.88);
 }
 
-.shelf-case[data-state="locked"] {
-  cursor: not-allowed;
-  filter: grayscale(.65) brightness(.72);
+.shelf-case[hidden] {
+  display: none;
 }
 
 .reset-button {
@@ -138,23 +284,130 @@ button {
 }
 
 .music-toggle {
-  position: fixed;
+  position: absolute;
   z-index: 9;
-  bottom: max(12px, env(safe-area-inset-bottom));
-  left: max(12px, env(safe-area-inset-left));
-  padding: 7px 10px;
-  border: 1px solid rgba(255, 247, 233, .45);
-  border-radius: 8px;
-  color: var(--cream);
-  background: rgba(13, 11, 10, .92);
+  bottom: clamp(16px, 1.25vw, 24px);
+  left: clamp(16px, 1.25vw, 24px);
+  padding: 6px 9px;
+  border: 1px solid rgba(184, 142, 82, .38);
+  border-radius: 3px;
+  color: #e3d1ad;
+  background: rgba(7, 5, 5, .82);
+  box-shadow: 0 2px 7px rgba(0, 0, 0, .38);
   cursor: pointer;
-  font-size: .82rem;
-  font-weight: 700;
+  font-size: .76rem;
+  font-weight: 600;
 }
 
 .music-toggle[aria-pressed="true"] {
-  border-color: var(--gold);
-  color: var(--gold);
+  border-color: rgba(220, 172, 90, .52);
+  color: #efd49a;
+}
+
+.scoreboard-overlay {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, .84);
+}
+
+.scoreboard-panel {
+  position: relative;
+  width: min(88vw, calc(66.67dvh - 21px), 640px);
+  aspect-ratio: 2 / 3;
+}
+
+.scoreboard-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.scoreboard-list {
+  position: absolute;
+  inset: 22% 24% 12%;
+  display: grid;
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  color: rgba(255, 255, 245, .94);
+  font-size: clamp(1rem, 1.8vw, 1.35rem);
+  list-style: none;
+  text-shadow: 0 0 3px rgba(255, 255, 245, .22), 0 1px 2px rgba(0, 0, 0, .7);
+  transform: translateY(-3.75em);
+}
+
+.scoreboard-entry {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .05em;
+  padding: .12em 0;
+  font-family: "Segoe Print", "Comic Sans MS", "Bradley Hand", cursive;
+  font-size: clamp(1rem, 1.8vw, 1.35rem);
+  line-height: 1.25;
+  text-align: center;
+}
+
+.scoreboard-entry:nth-child(1) {
+  grid-row: 1;
+}
+
+.scoreboard-entry:nth-child(2) {
+  grid-row: 2;
+}
+
+.scoreboard-entry:nth-child(3) {
+  grid-row: 3;
+}
+
+.scoreboard-entry:nth-child(4) {
+  grid-row: 4;
+}
+
+.scoreboard-entry:nth-child(5) {
+  grid-row: 5;
+}
+
+.scoreboard-entry[hidden] {
+  display: none;
+}
+
+.scoreboard-label {
+  color: rgba(255, 255, 255, .72);
+  font-size: 1.05em;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.scoreboard-value {
+  overflow-wrap: anywhere;
+}
+
+.scoreboard-close {
+  position: absolute;
+  z-index: 1;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  min-width: 76px;
+  padding: 10px 17px;
+  border: 1px solid rgba(255, 247, 233, .55);
+  border-radius: 999px;
+  color: var(--cream);
+  background: rgba(13, 11, 10, .92);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.scoreboard-close:focus-visible {
+  outline: 3px solid #fff0b8;
+  outline-offset: 4px;
 }
 
 .utility-control:focus-visible {
@@ -296,7 +549,7 @@ button {
 .device-view {
   position: absolute;
   z-index: 2;
-  inset: 68px 12px 20px;
+  inset: 58px 8px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -310,21 +563,26 @@ button {
   opacity: 1;
 }
 
-.device-title {
-  z-index: 2;
-  flex: 0 0 auto;
-  margin: 0 0 4px;
-  color: #ffe3a2;
-  font-family: Georgia, serif;
-  font-size: clamp(1.2rem, 3vw, 2rem);
-  font-weight: 500;
-  text-align: center;
-  text-shadow: 0 2px 8px #000;
+.device-intro-overlay {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, .88);
+}
+
+.device-intro-image {
+  display: block;
+  width: min(92vw, 1040px);
+  max-height: min(78vh, 760px);
+  object-fit: contain;
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .7));
 }
 
 .tv-stack {
   display: flex;
-  width: min(78vw, calc((100dvh - 300px) * 1.5), 820px);
+  width: min(96vw, calc((100dvh - 150px) * 1.8), 1464px);
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -382,6 +640,13 @@ button {
   background: #050607;
 }
 
+.screen-game[data-game-id="snake"],
+.screen-game[data-game-id="minesweeper"] {
+  inset: 6%;
+  width: 88%;
+  height: 88%;
+}
+
 .game-screen-message {
   position: absolute;
   z-index: 1;
@@ -416,15 +681,6 @@ button {
   object-fit: fill;
   z-index: 3;
   pointer-events: none;
-}
-
-.device-equipment {
-  display: block;
-  width: min(76%, 620px);
-  max-height: min(20vh, 170px);
-  object-fit: contain;
-  margin-top: -1%;
-  filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .48));
 }
 
 .radio-view {
@@ -512,6 +768,12 @@ button {
     border-radius: 2px;
   }
 
+  .music-toggle {
+    padding: 1px 5px;
+    font-size: .55rem;
+    line-height: 1;
+  }
+
   .experience-status {
     top: auto;
     bottom: 14px;
@@ -520,15 +782,11 @@ button {
   }
 
   .device-view {
-    inset: 62px 8px 48px;
+    inset: 56px 6px 38px;
   }
 
   .tv-stack {
-    width: min(94vw, calc((100dvh - 260px) * 1.5), 620px);
-  }
-
-  .device-equipment {
-    max-height: 14vh;
+    width: min(96vw, calc((100dvh - 150px) * 1.8), 1032px);
   }
 
   .radio-view {
@@ -544,6 +802,12 @@ button {
   .audio-controls button {
     min-width: 86px;
     padding: 8px 15px;
+  }
+}
+
+@media (max-height: 800px) {
+  .device-view {
+    inset: 8px;
   }
 }
 

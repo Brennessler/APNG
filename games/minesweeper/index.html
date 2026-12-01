@@ -9,13 +9,6 @@
 </head>
 <body>
     <main class="app" tabindex="-1" aria-label="Minesweeper">
-        <header class="topbar">
-            <div class="levels" role="group" aria-label="Difficulty">
-                <button class="level" data-level="beginner">Beginner</button>
-                <button class="level" data-level="intermediate">Intermediate</button>
-            </div>
-        </header>
-
         <section class="hud">
             <div class="counter" id="mine-counter" title="Mines left">010</div>
             <button class="reset" id="reset" title="New game" aria-label="New game">🙂</button>
@@ -27,7 +20,7 @@
         </div>
 
         <footer class="statusbar">
-            <button class="flag-mode" id="flag-mode" title="Flag mode (touch)" aria-pressed="false">🚩 Flag mode</button>
+            <button class="flag-mode" id="flag-mode" title="Flag mode (touch)" aria-pressed="false">🚩 Flag</button>
             <span class="best" id="best"></span>
         </footer>
     </main>

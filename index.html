@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0d0b0a">
+    <meta name="theme-color" content="#090606">
     <meta name="description" content="A Christmas video-rental shop advent calendar. Pick a case and enjoy a seasonal surprise.">
     <title>Adventa på nå gott — Christmas Video Store</title>
     <link rel="stylesheet" href="styles.css">
@@ -14,13 +14,55 @@
       <h1 class="visually-hidden">Adventa på nå gott — Christmas Video Store</h1>
       <p class="open-count visually-hidden" id="open-count" aria-live="polite">0 of 24 opened</p>
       <p class="notice" id="notice" role="status" aria-live="polite" hidden></p>
-      <section class="shelf-scene" aria-label="Christmas video-store rental shelves">
-        <div class="shelf-cases" id="calendar-grid" role="group" aria-label="Select a rental case"></div>
-      </section>
+      <div class="calendar-frame">
+        <div class="frame-inner-bevel">
+          <div class="frame-brass">
+            <div class="frame-recess">
+              <section class="shelf-scene" aria-label="Christmas video-store rental shelves">
+                <div class="shelf-cases" id="calendar-grid" role="group" aria-label="Select a rental case"></div>
+                <button class="scoreboard-trigger" id="scoreboard-trigger" type="button" aria-label="Visa spelens topplistor" aria-haspopup="dialog" aria-controls="scoreboard-overlay"></button>
+                <button class="music-toggle" id="background-music-toggle" type="button" aria-pressed="false" aria-label="Turn background music on">♫ Music off</button>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
       <button class="reset-button utility-control" id="reset-calendar" type="button">Reset progress</button>
-      <button class="music-toggle" id="background-music-toggle" type="button" aria-pressed="false" aria-label="Turn background music on">♫ Music off</button>
     </main>
     <audio id="background-music" preload="none"></audio>
+    <audio id="tv-startup-audio" preload="none"></audio>
+    <audio id="tv-beep-audio" preload="none"></audio>
+    <audio id="cassette-intro-audio" preload="none"></audio>
+
+    <section class="scoreboard-overlay" id="scoreboard-overlay" role="dialog" aria-modal="true" aria-labelledby="scoreboard-title" hidden>
+    <button class="scoreboard-close" id="scoreboard-close" type="button">Stäng</button>
+    <div class="scoreboard-panel">
+      <img class="scoreboard-image" src="assets/background/scores.png" alt="" aria-hidden="true">
+      <h2 class="visually-hidden" id="scoreboard-title">Spelens topplistor</h2>
+      <ul class="scoreboard-list">
+        <li class="scoreboard-entry" data-day="2">
+          <span class="scoreboard-label">Snake</span>
+          <span class="scoreboard-value" id="score-snake"></span>
+        </li>
+        <li class="scoreboard-entry" data-day="7">
+          <span class="scoreboard-label">Minesweeper</span>
+          <span class="scoreboard-value" id="score-minesweeper"></span>
+        </li>
+        <li class="scoreboard-entry" data-day="9">
+          <span class="scoreboard-label">Clicker</span>
+          <span class="scoreboard-value" id="score-clicker"></span>
+        </li>
+        <li class="scoreboard-entry" data-day="11">
+          <span class="scoreboard-label">Margits Matmaraton</span>
+          <span class="scoreboard-value" id="score-margit"></span>
+        </li>
+        <li class="scoreboard-entry" data-day="14">
+          <span class="scoreboard-label">Slayridr</span>
+          <span class="scoreboard-value" id="score-slayridr"></span>
+        </li>
+      </ul>
+    </div>
+    </section>
 
     <section class="experience" id="experience" role="dialog" aria-modal="true" aria-labelledby="experience-title" aria-hidden="true" hidden>
       <h2 class="visually-hidden" id="experience-title">Selected rental</h2>
@@ -36,7 +78,10 @@
       </div>
 
       <div class="device-view" id="device-view" hidden>
-        <h2 class="device-title" id="device-title"></h2>
+        <h2 class="device-title visually-hidden" id="device-title"></h2>
+        <div class="device-intro-overlay" id="device-intro-overlay" hidden>
+          <img class="device-intro-image" id="device-intro-image" alt="">
+        </div>
         <div class="tv-stack" id="tv-stack" hidden>
           <div class="tv-set">
             <img class="tv-off" id="tv-off" data-src="assets/TV/tv-off.png" alt="">
@@ -50,7 +95,6 @@
             <img class="tv-frame" id="tv-frame" data-src="assets/TV/tv-frame.png" alt="">
             <img class="tv-glass" id="tv-glass" data-src="assets/TV/tv-glass-overlay.png" alt="">
           </div>
-          <img class="device-equipment" id="device-equipment" alt="">
         </div>
 
         <div class="radio-view" id="radio-view" hidden>
@@ -62,7 +106,7 @@
           <audio id="static-audio" preload="none"></audio>
           <div class="audio-controls">
             <button class="play-pause" id="audio-toggle" type="button">Pause</button>
-            <span id="audio-title"></span>
+            <span class="visually-hidden" id="audio-title"></span>
           </div>
         </div>
       </div>

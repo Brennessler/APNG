@@ -1,7 +1,6 @@
 /**
  * @module audio
- * Web Audio API sound engine.  Generates all sounds procedurally using
- * oscillators — no sample files or external assets.
+ * Procedural Web Audio sound effects and local music-track playback.
  *
  * Supported sounds:
  *   jump, gem, stomp, powerup, die, levelComplete
@@ -9,6 +8,13 @@
 
 let ctx = null;
 let muted = false;
+let currentMusic = null;
+const activeMusic = new Set();
+const BACKGROUND_MUSIC_URL = new URL(
+  '../../../assets/sound/Its The Most Wonderful Time Of The Year (8 Bit Version).mp3',
+  import.meta.url
+);
+const CRASH_MUSIC_URL = new URL('../Design/crash.mp3', import.meta.url).href;
 
 /** Lazily create the AudioContext on first use (browser autoplay policy). */
 function getCtx() {
@@ -88,6 +94,86 @@ export function playPowerup() {
   notes.forEach((n, i) => setTimeout(() => beep(n, 0.07, 0.25), i * 60));
 }
 
+export function stopMusic(track = null) {
+  const tracks = track ? [track] : [...activeMusic];
+  for (const music of tracks) {
+    music.pause();
+    music.currentTime = 0;
+    activeMusic.delete(music);
+    if (currentMusic === music) currentMusic = null;
+  }
+}
+
+export function stopMusicExcept(track) {
+  for (const music of [...activeMusic]) {
+    if (music !== track) stopMusic(music);
+  }
+}
+
+function startMusic(url, label, { loop = false, overlap = false, volume = 1 } = {}) {
+  if (!overlap) stopMusic();
+  const music = new Audio(url);
+  music.preload = 'auto';
+  music.loop = loop;
+  music.targetVolume = volume;
+  music.volume = muted ? 0 : volume;
+  activeMusic.add(music);
+  if (!overlap) currentMusic = music;
+  music.addEventListener('ended', () => {
+    activeMusic.delete(music);
+    if (currentMusic === music) currentMusic = null;
+  }, { once: true });
+  const playPromise = music.play();
+  if (playPromise && typeof playPromise.catch === 'function') {
+    playPromise.catch(error => {
+      music.playbackError = error;
+      console.error(`Could not play ${label}`, error);
+    });
+  }
+  return music;
+}
+
+export function playBackgroundMusic() {
+  const background = [...activeMusic].find(music =>
+    music.src === BACKGROUND_MUSIC_URL.href && !music.paused && !music.ended);
+  if (background) return background;
+  const crashIsPlaying = [...activeMusic].some(music =>
+    music.src === CRASH_MUSIC_URL && !music.paused && !music.ended);
+  return startMusic(BACKGROUND_MUSIC_URL.href, 'background music', {
+    loop: true, overlap: crashIsPlaying
+  });
+}
+
+const MUSIC_FILES = {
+  sad: 'sad',
+  angry1: 'angry1',
+  angry2: 'angry2',
+  crash: 'crash',
+  panic1: 'panic1',
+  panic2: 'panic2',
+  panic3: 'panic3',
+  footstep: 'footstep',
+  intro: 'intro',
+  winter: "Winter's First Snow"
+};
+
+export function playMusic(filename, { overlap = false, volume = 1, loop = false } = {}) {
+  const assetName = MUSIC_FILES[filename];
+  if (!assetName) {
+    throw new TypeError(`Unsupported music track: ${filename}`);
+  }
+  const url = new URL(`../Design/${assetName}.mp3`, import.meta.url).href;
+  return startMusic(url, `Design/${assetName}.mp3`, { loop, overlap, volume });
+}
+
+export function setMusicVolume(track, volume) {
+  if (!activeMusic.has(track) || !Number.isFinite(volume)) {
+    throw new TypeError('A playing track and a finite volume are required.');
+  }
+  track.targetVolume = Math.max(0, Math.min(1, volume));
+  track.volume = muted ? 0 : track.targetVolume;
+}
+
 /** Descending tone on player death. */
 export function playDie() {
   beep(400, 0.08, 0.3, 200);
@@ -103,6 +189,9 @@ export function playLevelComplete() {
 /** Toggle mute state. */
 export function toggleMute() {
   muted = !muted;
+  for (const music of activeMusic) {
+    music.volume = muted ? 0 : music.targetVolume;
+  }
   return muted;
 }
 

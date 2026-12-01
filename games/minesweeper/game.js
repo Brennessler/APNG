@@ -13,17 +13,15 @@
     const FACES = { ready: '🙂', playing: '🙂', won: '😎', lost: '😵' };
     const BEST_KEY = 'christmasCalendar.minesweeper.best';
     const LEGACY_BEST_KEY = 'minesweeper-best';
+    const BEST_LEVEL_KEY = 'intermediate-12x12';
 
     let game = null;
-    let level = 'beginner';
     let seconds = 0;
     let timerId = null;
     let flagMode = false;
     let pressTimer = null;
     let longPressed = false;
     const boardWrapEl = document.querySelector('.board-wrap');
-    const intermediateButton = document.querySelector('[data-level="intermediate"]');
-
     function cellSizeFor(rows, cols) {
         const gap = Number.parseFloat(window.getComputedStyle(boardEl).gap) || 2;
         const availableWidth = boardWrapEl.clientWidth;
@@ -36,13 +34,6 @@
     }
 
     function fitBoard() {
-        const intermediateFits = cellSizeFor(16, 16) >= 10;
-        intermediateButton.hidden = !intermediateFits;
-        if (!intermediateFits && level === 'intermediate') {
-            newGame('beginner');
-            return;
-        }
-
         const size = Math.max(1, cellSizeFor(game.rows, game.cols));
         document.documentElement.style.setProperty('--cell-size', `${size}px`);
         document.documentElement.style.setProperty('--cell-font-size', `${Math.max(8, Math.min(17, size * 0.6))}px`);
@@ -62,14 +53,14 @@
 
     function saveBest(time) {
         const all = bestTimes();
-        if (!all[level] || time < all[level]) {
-            all[level] = time;
+        if (!all[BEST_LEVEL_KEY] || time < all[BEST_LEVEL_KEY]) {
+            all[BEST_LEVEL_KEY] = time;
             localStorage.setItem(BEST_KEY, JSON.stringify(all));
         }
     }
 
     function showBest() {
-        const best = bestTimes()[level];
+        const best = bestTimes()[BEST_LEVEL_KEY];
         bestEl.textContent = best ? `Best: ${best}s` : '';
     }
 
@@ -90,9 +81,8 @@
         timerId = null;
     }
 
-    function newGame(nextLevel) {
-        level = nextLevel || level;
-        game = Minesweeper.createGame(level);
+    function newGame() {
+        game = Minesweeper.createGame('intermediate');
         stopTimer();
         seconds = 0;
         timerEl.textContent = pad(0);
@@ -101,9 +91,6 @@
         render();
         fitBoard();
         showBest();
-        document.querySelectorAll('.level').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.level === level);
-        });
     }
 
     function render() {
@@ -236,9 +223,6 @@
     boardEl.addEventListener('touchmove', () => clearTimeout(pressTimer));
 
     resetEl.addEventListener('click', () => newGame());
-    document.querySelectorAll('.level').forEach(btn => {
-        btn.addEventListener('click', () => newGame(btn.dataset.level));
-    });
     flagModeEl.addEventListener('click', () => {
         flagMode = !flagMode;
         flagModeEl.classList.toggle('on', flagMode);
@@ -251,5 +235,5 @@
         window.addEventListener('resize', fitBoard);
     }
 
-    newGame('beginner');
+    newGame();
 })();
