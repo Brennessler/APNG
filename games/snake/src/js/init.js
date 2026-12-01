@@ -2,13 +2,22 @@ const gamepad = document.getElementById("snake-gamepad");
 const gamepadReserve = gamepad.offsetWidth ? gamepad.offsetWidth + 10 : 0;
 const initialGameWidth = Math.max(80, window.innerWidth - gamepadReserve);
 
+const christmasFeatures = SNAKE.ChristmasFeatures();
 const mySnakeBoard = new SNAKE.Board({
   boardContainer: "game-area",
   fullScreen: false,
   width: initialGameWidth,
   height: window.innerHeight,
   premoveOnPause: false,
+  onFoodCollected: christmasFeatures.onFoodCollected,
+  onBonusCollected: christmasFeatures.onBonusCollected,
+  onGameStart: christmasFeatures.onGameStart,
+  onGameReset: christmasFeatures.onGameReset,
+  onGameEnd: christmasFeatures.onGameEnd,
+  onPauseToggle: christmasFeatures.onPauseToggle,
+  onDeath: christmasFeatures.onDeath,
 });
+christmasFeatures.attach(mySnakeBoard);
 
 const gameContainer = mySnakeBoard.getBoardContainer();
 

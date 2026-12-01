@@ -309,6 +309,7 @@ SNAKE.Snake =
         me.snakeHead.elm.className += " snake-snakebody-dead";
 
         isDead = true;
+        playingBoard.stopGameFeatures();
         recordScore(handleFunc);
       }
 
@@ -448,6 +449,17 @@ SNAKE.Snake =
           setTimeout(function () {
             me.go();
           }, snakeSpeed);
+        } else if (
+          grid[newHead.row][newHead.col] === playingBoard.getGridBonusValue()
+        ) {
+          grid[newHead.row][newHead.col] = 1;
+          playingBoard.bonusEaten({
+            row: newHead.row,
+            col: newHead.col,
+          });
+          setTimeout(function () {
+            me.go();
+          }, snakeSpeed);
         }
       };
 
@@ -480,7 +492,12 @@ SNAKE.Snake =
         me.snakeTail.next = me.snakeHead;
         me.snakeHead.prev = me.snakeTail;
 
-        if (!playingBoard.foodEaten()) {
+        if (
+          !playingBoard.foodEaten({
+            row: me.snakeHead.row,
+            col: me.snakeHead.col,
+          })
+        ) {
           return false;
         }
 
@@ -616,12 +633,16 @@ SNAKE.Food =
 
       const me = this;
       const playingBoard = config.playingBoard;
+      const gridValue =
+        typeof config.gridValue === "number"
+          ? config.gridValue
+          : playingBoard.getGridFoodValue();
       let fRow, fColumn;
       const myId = instanceNumber++;
 
       const elmFood = document.createElement("div");
       elmFood.setAttribute("id", "snake-food-" + myId);
-      elmFood.className = "snake-food-block";
+      elmFood.className = config.className || "snake-food-block";
       elmFood.style.width = playingBoard.getBlockWidth() + "px";
       elmFood.style.height = playingBoard.getBlockHeight() + "px";
       elmFood.style.left = "-1000px";
@@ -637,6 +658,18 @@ SNAKE.Food =
       me.getFoodElement = function () {
         return elmFood;
       };
+      me.remove = function () {
+        if (
+          playingBoard.grid[fRow] &&
+          playingBoard.grid[fRow][fColumn] === gridValue
+        ) {
+          playingBoard.grid[fRow][fColumn] = 0;
+        }
+        fRow = undefined;
+        fColumn = undefined;
+        elmFood.style.left = "-1000px";
+        elmFood.style.top = "-1000px";
+      };
 
       /**
        * Randomly places the food onto an available location on the playing board.
@@ -647,7 +680,7 @@ SNAKE.Food =
         // if there exist some food, clear its presence from the board
         if (
           playingBoard.grid[fRow] &&
-          playingBoard.grid[fRow][fColumn] === playingBoard.getGridFoodValue()
+          playingBoard.grid[fRow][fColumn] === gridValue
         ) {
           playingBoard.grid[fRow][fColumn] = 0;
         }
@@ -672,9 +705,16 @@ SNAKE.Food =
           }
         }
 
-        playingBoard.grid[row][col] = playingBoard.getGridFoodValue();
+        playingBoard.grid[row][col] = gridValue;
         fRow = row;
         fColumn = col;
+        if (config.randomAppearance) {
+          elmFood.dataset.presentStyle = [
+            "red",
+            "green",
+            "blue",
+          ][Math.floor(Math.random() * 3)];
+        }
         elmFood.style.top = row * playingBoard.getBlockHeight() + "px";
         elmFood.style.left = col * playingBoard.getBlockWidth() + "px";
         return true;
@@ -780,6 +820,7 @@ SNAKE.Board =
       const blockWidth = 20;
       const blockHeight = 20;
       const GRID_FOOD_VALUE = -1; // the value of a spot on the board that represents snake food; MUST BE NEGATIVE
+      const GRID_BONUS_VALUE = -2;
 
       // defaults
       if (!config.onLengthUpdate) {
@@ -794,6 +835,21 @@ SNAKE.Board =
       }
       if (!config.onDeath) {
         config.onDeath = () => { };
+      }
+      if (!config.onFoodCollected) {
+        config.onFoodCollected = () => { };
+      }
+      if (!config.onBonusCollected) {
+        config.onBonusCollected = () => { };
+      }
+      if (!config.onGameStart) {
+        config.onGameStart = () => { };
+      }
+      if (!config.onGameReset) {
+        config.onGameReset = () => { };
+      }
+      if (!config.onGameEnd) {
+        config.onGameEnd = () => { };
       }
       
       const dialogControls = config.dialogControls || null;
@@ -813,6 +869,7 @@ SNAKE.Board =
       }
 
       let myFood,
+        myBonusFood,
         mySnake,
         boardState = BOARD_READY, // 0: in active, 1: awaiting game start, 2: playing game
         myKeyListener,
@@ -937,7 +994,15 @@ SNAKE.Board =
           premoveOnPause: config.premoveOnPause,
           moveSnakeWithAI: config.moveSnakeWithAI,
         });
-        myFood = new SNAKE.Food({ playingBoard: me });
+        myFood = new SNAKE.Food({
+          playingBoard: me,
+          randomAppearance: true,
+        });
+        myBonusFood = new SNAKE.Food({
+          playingBoard: me,
+          gridValue: GRID_BONUS_VALUE,
+          className: "snake-food-block snake-bonus-food",
+        });
 
         if (elmWelcome) {
           elmWelcome.style.zIndex = 1000;
@@ -981,8 +1046,8 @@ SNAKE.Board =
           fullScreenText = "On Windows, press F11 to play in Full Screen mode.";
         }
         welcomeTxt.innerHTML = isTouchDevice
-          ? "Snake<p></p>Use the <strong>on-screen game pad</strong> to play the game.<p></p>"
-          : "Snake<p></p>Use the <strong>arrow keys</strong> on your keyboard to play the game. " +
+          ? "<strong class='snake-game-title'>SNAKE THE HALLS</strong><p></p>Use the <strong>on-screen game pad</strong> to play the game.<p></p>"
+          : "<strong class='snake-game-title'>SNAKE THE HALLS</strong><p></p>Use the <strong>arrow keys</strong> on your keyboard to play the game. " +
             fullScreenText +
             "<p></p>";
         const welcomeStart = document.createElement("button");
@@ -1022,7 +1087,10 @@ SNAKE.Board =
         tmpElm.className = elmClassName + " tui-window tui-border-double";
 
         const gameEndTxt = document.createElement("div");
-        gameEndTxt.innerHTML = "Snake<p></p>" + message + "<p></p>";
+        gameEndTxt.innerHTML =
+          "<strong class='snake-game-title'>SNAKE THE HALLS</strong><p></p>" +
+          message +
+          "<p></p>";
         const gameEndStart = document.createElement("button");
         gameEndStart.className = "tui-button";
         gameEndStart.appendChild(document.createTextNode("Play Again?"));
@@ -1126,16 +1194,18 @@ SNAKE.Board =
           false,
         );
         SNAKE.removeEventListener(
-          elmContainer,
+          document,
           "visibilitychange",
           myWindowListener,
           false,
         );
+        me.clearBonusFood();
         mySnake.reset();
         config.onLengthUpdate(1);
         elmLengthPanel.innerHTML = "Length: 1";
         me.setupPlayingField();
         me.grid[getStartRow()][getStartCol()] = 1; // snake head
+        config.onGameReset();
       };
       /**
        * Gets the current state of the playing board. There are 3 states: 0 - Welcome or Try Again dialog is present. 1 - User has pressed "Start Game" on the Welcome or Try Again dialog but has not pressed an arrow key to move the snake. 2 - The game is in progress and the snake is moving.
@@ -1159,6 +1229,31 @@ SNAKE.Board =
        */
       me.getGridFoodValue = function () {
         return GRID_FOOD_VALUE;
+      };
+      me.getGridBonusValue = function () {
+        return GRID_BONUS_VALUE;
+      };
+      me.spawnBonusFood = function () {
+        return myBonusFood.randomlyPlaceFood();
+      };
+      me.clearBonusFood = function () {
+        if (myBonusFood) myBonusFood.remove();
+      };
+      me.bonusEaten = function (position) {
+        myBonusFood.remove();
+        config.onBonusCollected(position);
+      };
+      me.stopGameFeatures = function () {
+        me.clearBonusFood();
+        config.onGameEnd();
+        if (myWindowListener) {
+          SNAKE.removeEventListener(
+            document,
+            "visibilitychange",
+            myWindowListener,
+            false,
+          );
+        }
       };
       /**
        * @method getPlayingFieldElement
@@ -1212,6 +1307,7 @@ SNAKE.Board =
         if (!elmPlayingField) {
           createBoardElements();
         } // create playing field
+        me.clearBonusFood();
 
         // calculate width of our game container
         let cWidth, cHeight;
@@ -1384,7 +1480,7 @@ SNAKE.Board =
               false,
             );
             SNAKE.removeEventListener(
-              elmContainer,
+              document,
               "visibilitychange",
               myWindowListener,
               false,
@@ -1411,13 +1507,19 @@ SNAKE.Board =
               return false;
             };
 
-            //listener for pausing the game if user change tab or minimize the browser window
-            document.addEventListener("visibilitychange", () => {
+            // Pause if the user changes tab or minimizes the browser window.
+            myWindowListener = () => {
               if (document.visibilityState === "hidden") {
                 if (me.getBoardState() != BOARD_NOT_READY && !me.getPaused())
                   me.setPaused(true);
               }
-            });
+            };
+            SNAKE.addEventListener(
+              document,
+              "visibilitychange",
+              myWindowListener,
+              false,
+            );
 
             SNAKE.addEventListener(
               elmContainer,
@@ -1425,16 +1527,10 @@ SNAKE.Board =
               myKeyListener,
               false,
             );
-            SNAKE.addEventListener(
-              elmContainer,
-              "visibilitychange",
-              myWindowListener,
-              false,
-            );
-
             mySnake.rebirth();
             mySnake.handleArrowKeys(keyNum);
             me.setBoardState(BOARD_IN_PLAY); // start the game!
+            config.onGameStart();
             mySnake.go();
           }
 
@@ -1451,12 +1547,6 @@ SNAKE.Board =
         // Search for #listenerX to see where this is removed
         if (!config.moveSnakeWithAI) {
           SNAKE.addEventListener(elmContainer, "keydown", myKeyListener, false);
-          SNAKE.addEventListener(
-            elmContainer,
-            "visibilitychange",
-            myWindowListener,
-            false,
-          );
         }
       };
 
@@ -1466,7 +1556,8 @@ SNAKE.Board =
        * @return {bool} Whether a new food was able to spawn (true)
        *   or not (false) after the snake eats food.
        */
-      me.foodEaten = function () {
+      me.foodEaten = function (position) {
+        config.onFoodCollected(position);
         config.onLengthUpdate(mySnake.snakeLength);
         elmLengthPanel.innerHTML = "Length: " + mySnake.snakeLength;
         if (mySnake.snakeLength > localStorage[HIGH_SCORE_KEY]) {

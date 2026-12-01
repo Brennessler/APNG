@@ -14,11 +14,40 @@ body          { display: grid; place-items: center; font-family: Arial, Helvetic
 #start-screen { position: absolute; inset: 0; z-index: 3; overflow: hidden; }
 #start-screen[hidden] { display: none; }
 #start-art    { display: block; width: 100%; height: 100%; object-fit: cover; }
+#asset-loading-status { position: absolute; left: 50%; bottom: calc(6% + 70px); transform: translateX(-50%); margin: 0; color: #fff3c6; font: bold 15px Arial, Helvetica, sans-serif; text-align: center; text-shadow: 0 2px 3px #381018; }
+#asset-loading-status.error { color: #ffd1d1; }
 #start-button { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); min-width: min(72%, 320px); padding: 14px 26px; border: 3px solid #ffd66b; border-radius: 12px; background: linear-gradient(180deg, #ed5433 0%, #ba2027 55%, #74121f 100%); box-shadow: 0 0 0 3px #381018, 0 7px 0 #381018, 0 0 24px rgba(255, 202, 83, 0.85); color: #fff3c6; font: 900 clamp(18px, 3vw, 28px)/1.1 Arial, Helvetica, sans-serif; letter-spacing: 0.06em; text-shadow: 0 2px 3px #481018; cursor: pointer; }
 #start-button:hover:not(:disabled) { filter: brightness(1.12); }
 #start-button:active:not(:disabled) { bottom: calc(6% - 3px); box-shadow: 0 0 0 3px #381018, 0 4px 0 #381018, 0 0 20px rgba(255, 202, 83, 0.8); }
 #start-button:disabled { opacity: 0.65; cursor: wait; }
 #start-button:focus-visible { outline: 3px solid #fff3c6; outline-offset: 5px; }
+#race-intro { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: #000; opacity: 1; transition: background-color .9s ease, opacity .6s ease; pointer-events: none; }
+#race-intro[hidden] { display: none; }
+#race-intro.is-revealing { background-color: rgba(0, 0, 0, .22); }
+#race-intro.is-fading-out { opacity: 0; }
+#countdown-frame { display: block; width: auto; height: auto; max-width: 90vw; max-height: min(56vh, 420px); object-fit: contain; }
+#countdown-frame[hidden] { display: none; }
+#end-screen { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; background: #000; color: #fff; }
+#end-screen[hidden] { display: none; }
+#end-video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+#end-video[hidden] { display: none; }
+#end-video-error { position: absolute; margin: 0; padding: 12px; background: #000; color: #fff; text-align: center; }
+#audio-tuning-toggle { position: fixed; z-index: 21; top: 10px; right: 10px; padding: 8px 12px; border: 1px solid #8da3c0; border-radius: 5px; background: rgba(15, 22, 34, 0.95); color: #fff; font: bold 13px Arial, Helvetica, sans-serif; cursor: pointer; }
+#audio-tuning-toggle:hover { background: #3a4d68; }
+#audio-tuning { position: fixed; z-index: 20; top: 10px; left: 10px; width: min(390px, calc(100vw - 20px)); max-height: calc(100vh - 20px); overflow: auto; box-sizing: border-box; padding: 14px; border: 1px solid #91a7c7; border-radius: 8px; background: rgba(15, 22, 34, 0.97); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65); color: #f2f6ff; font: 13px/1.35 Arial, Helvetica, sans-serif; }
+#audio-tuning[hidden] { display: none; }
+#audio-tuning h2 { margin: 0 0 6px; font-size: 18px; }
+#audio-tuning p { margin: 0 0 10px; color: #c5d0e0; }
+#audio-tuning fieldset { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin: 8px 0; padding: 8px; border: 1px solid #52647d; border-radius: 5px; }
+#audio-tuning legend { padding: 0 4px; color: #ffd66b; font-weight: bold; }
+#audio-tuning label { align-self: center; }
+#audio-tuning output { color: #b7d9ff; font-variant-numeric: tabular-nums; }
+#audio-tuning input[type="range"] { grid-column: 1 / -1; width: 100%; margin: 0 0 5px; }
+#audio-tuning .audio-tuning-actions { display: flex; gap: 8px; margin: 10px 0; }
+#audio-tuning button { padding: 6px 9px; border: 1px solid #8da3c0; border-radius: 4px; background: #29384d; color: #fff; cursor: pointer; }
+#audio-tuning button:hover { background: #3a4d68; }
+#audio-tuning textarea { display: block; width: 100%; box-sizing: border-box; resize: vertical; font: 12px/1.35 Consolas, monospace; }
+#audio-tuning-status { display: block; min-height: 1.4em; margin-top: 6px; color: #cce4b5; }
 
 /**************************************************/
 /* rudimentary heads up display (only used in v4) */

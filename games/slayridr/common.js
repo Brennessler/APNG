@@ -214,7 +214,9 @@ var Game = {  // a modified version of the game loop from my previous boulderdas
       music.src = tracks[trackIndex];
       music.play();
     };
-    music.volume = 0.05; // shhhh! annoying music!
+    music.volume = window.audioTuningSettings
+      ? window.audioTuningSettings.volumes.music
+      : 0.12;
     music.muted = (Dom.storage.muted === "true");
     music.play();
     Dom.toggleClassName('mute', 'on', music.muted);

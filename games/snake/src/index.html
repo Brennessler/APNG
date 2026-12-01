@@ -11,7 +11,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-  <title>Christmas Snake</title>
+  <title>SNAKE THE HALLS</title>
 
   <link
     rel="preload"
@@ -67,6 +67,14 @@
     tabindex="0"
   ></div>
 
+  <div id="snake-arcade-hud">
+    <strong class="snake-hud-title">SNAKE THE HALLS</strong>
+    <span id="snake-score">SCORE 0</span>
+    <span id="snake-double-points" hidden>2X POINTS! <span id="snake-double-countdown">10</span>s</span>
+    <span id="snake-snowstorm" hidden>SNÖSTORM!</span>
+    <button id="snake-sfx-toggle" type="button" aria-label="Enable sound effects" aria-pressed="false">SFX OFF</button>
+  </div>
+  <div id="snake-feedback" class="snake-feedback" hidden aria-live="polite"></div>
 
   <!--
     Touch controls.
@@ -127,6 +135,11 @@
   <script
     type="text/javascript"
     src="js/snake.js"
+  ></script>
+
+  <script
+    type="text/javascript"
+    src="js/christmas-snake.js"
   ></script>
 
   <!-- Game configuration -->

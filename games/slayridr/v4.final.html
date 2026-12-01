@@ -23,12 +23,81 @@
     </canvas>
       <div id="start-screen" role="region" aria-label="Starta Slayridr">
         <img id="start-art" src="Design/start.png" alt="Slayridr med jultomten i en släde på en vintrig bana"/>
-        <button id="start-button" type="button" disabled>STARTA SPELET</button>
+        <button id="start-button" type="button" disabled>LADDAR SPELET...</button>
+        <p id="asset-loading-status" role="status">Laddar spelets resurser...</p>
       </div>
+    <div id="race-intro" hidden aria-hidden="true">
+      <img id="countdown-frame" src="Design/3.png" alt="3" hidden>
+    </div>
+    <div id="end-screen" hidden aria-label="Slutsekvens">
+      <video id="end-video" src="Design/end.mp4" preload="auto" playsinline hidden></video>
+      <p id="end-video-error" hidden>Slutvideon kunde inte spelas upp.</p>
+    </div>
     <span id="mute"></span>
   </div>
 
   <audio id='music' preload='auto'></audio>
+  <button id="audio-tuning-toggle" type="button" aria-controls="audio-tuning" aria-expanded="false">Ljudmix</button>
+  <aside id="audio-tuning" hidden aria-labelledby="audio-tuning-title">
+    <h2 id="audio-tuning-title">Tillfällig ljudpanel</h2>
+    <p>Justera ljuden medan spelet körs. Exportera inställningarna och klistra in dem i chatten.</p>
+    <fieldset>
+      <legend>Bakgrund</legend>
+      <label for="audio-volume-music">Bakgrundsmusik <output id="audio-value-music"></output></label>
+      <input id="audio-volume-music" type="range" min="0" max="1" step="0.01" value="0.24" data-volume="music">
+    </fieldset>
+    <fieldset>
+      <legend>Spelare och motor</legend>
+      <label for="audio-volume-engine-idle">Motor på tomgång <output id="audio-value-engine-idle"></output></label>
+      <input id="audio-volume-engine-idle" type="range" min="0" max="1" step="0.01" value="0.13" data-volume="engine_idle">
+      <label for="audio-volume-engine-drive">Motor under körning <output id="audio-value-engine-drive"></output></label>
+      <input id="audio-volume-engine-drive" type="range" min="0" max="1" step="0.01" value="0.21" data-volume="engine_drive">
+      <label for="audio-volume-engine-boost">Motor vid acceleration <output id="audio-value-engine-boost"></output></label>
+      <input id="audio-volume-engine-boost" type="range" min="0" max="1" step="0.01" value="0.15" data-volume="engine_boost">
+      <label for="audio-volume-engine-decel">Motor vid fartminskning <output id="audio-value-engine-decel"></output></label>
+      <input id="audio-volume-engine-decel" type="range" min="0" max="1" step="0.01" value="0.14" data-volume="engine_decel">
+      <label for="audio-volume-player-brake">Spelarens broms <output id="audio-value-player-brake"></output></label>
+      <input id="audio-volume-player-brake" type="range" min="0" max="1" step="0.01" value="0.94" data-volume="player_brake">
+      <label for="audio-volume-crash-light">Lätt krock <output id="audio-value-crash-light"></output></label>
+      <input id="audio-volume-crash-light" type="range" min="0" max="1" step="0.01" value="0.85" data-volume="crash_light">
+      <label for="audio-volume-crash-heavy">Hård krock <output id="audio-value-crash-heavy"></output></label>
+      <input id="audio-volume-crash-heavy" type="range" min="0" max="1" step="0.01" value="0.49" data-volume="crash_heavy">
+    </fieldset>
+    <fieldset>
+      <legend>Startsekvens</legend>
+      <label for="audio-volume-start">Startljud <output id="audio-value-start"></output></label>
+      <input id="audio-volume-start" type="range" min="0" max="1" step="0.01" value="0.42" data-volume="start">
+      <label for="audio-volume-countdown">Nedräkning <output id="audio-value-countdown"></output></label>
+      <input id="audio-volume-countdown" type="range" min="0" max="1" step="0.01" value="0.55" data-volume="countdown">
+      <label for="audio-volume-go">GO <output id="audio-value-go"></output></label>
+      <input id="audio-volume-go" type="range" min="0" max="1" step="0.01" value="0.6" data-volume="go">
+    </fieldset>
+    <fieldset>
+      <legend>Drive-by</legend>
+      <label for="audio-volume-drive-by">CAR04 <output id="audio-value-drive-by"></output></label>
+      <input id="audio-volume-drive-by" type="range" min="0" max="1" step="0.01" value="0.88" data-volume="drive_by">
+      <label for="audio-volume-drive-by2">CAR01 / CAR02 <output id="audio-value-drive-by2"></output></label>
+      <input id="audio-volume-drive-by2" type="range" min="0" max="1" step="0.01" value="0.91" data-volume="drive_by2">
+      <label for="audio-volume-drive-by3">Truck / semi <output id="audio-value-drive-by3"></output></label>
+      <input id="audio-volume-drive-by3" type="range" min="0" max="1" step="0.01" value="0.94" data-volume="drive_by3">
+      <label for="audio-volume-drive-by4">CAR03 <output id="audio-value-drive-by4"></output></label>
+      <input id="audio-volume-drive-by4" type="range" min="0" max="1" step="0.01" value="0.92" data-volume="drive_by4">
+      <label for="audio-range-drive-by">Hörbar inom (banenheter) <output id="audio-value-drive-by-range"></output></label>
+      <input id="audio-range-drive-by" type="range" min="5000" max="80000" step="1000" value="9000" data-setting="driveByRange" data-output="audio-value-drive-by-range">
+      <label for="audio-falloff-drive-by">Avståndsfade, exponent <output id="audio-value-drive-by-falloff"></output></label>
+      <input id="audio-falloff-drive-by" type="range" min="1" max="8" step="0.25" value="5" data-setting="driveByFadePower" data-output="audio-value-drive-by-falloff">
+      <label for="audio-response-drive-by">Fade-respons <output id="audio-value-drive-by-response"></output></label>
+      <input id="audio-response-drive-by" type="range" min="0.5" max="20" step="0.5" value="11.5" data-setting="driveByFadeRate" data-output="audio-value-drive-by-response">
+      <label for="audio-mix-drive-by">Maximal drive-by-mix <output id="audio-value-drive-by-mix"></output></label>
+      <input id="audio-mix-drive-by" type="range" min="0.1" max="1.5" step="0.05" value="1.05" data-setting="driveByMixLimit" data-output="audio-value-drive-by-mix">
+    </fieldset>
+    <div class="audio-tuning-actions">
+      <button id="audio-tuning-reset" type="button">Återställ</button>
+      <button id="audio-tuning-export-button" type="button">Exportera / kopiera</button>
+    </div>
+    <textarea id="audio-tuning-export" rows="8" readonly aria-label="Exporterade ljudinställningar"></textarea>
+    <output id="audio-tuning-status" aria-live="polite"></output>
+  </aside>
 
   <script src="stats.js"></script>
   <script src="common.js"></script>
@@ -76,6 +145,7 @@
     var offRoadLimit   =  maxSpeed/4;             // limit when off road deceleration no longer applies (e.g. you can always go at least this speed even when off road)
     var totalCars      = 200;                     // total number of cars on the road
     var raceTime       = 0;
+    var gameAssetsLoaded = false;
     var gameStarted    = false;
     var raceStarted    = false;
     var completedLaps  = 0;
@@ -88,13 +158,542 @@
     var keyFaster      = false;
     var keySlower      = false;
 
-    Dom.on('start-button', 'click', function() {
-      if (gameStarted || Dom.get('start-button').disabled)
+    var audioTuningSettings = {
+      volumes: {
+        music: 0.24,
+        start: 0.42,
+        countdown: 0.55,
+        go: 0.6,
+        engine_idle: 0.13,
+        engine_drive: 0.21,
+        engine_boost: 0.15,
+        engine_decel: 0.14,
+        player_brake: 0.94,
+        crash_light: 0.85,
+        crash_heavy: 0.49,
+        drive_by: 0.88,
+        drive_by2: 0.91,
+        drive_by3: 0.94,
+        drive_by4: 0.92
+      },
+      driveByRange: 9000,
+      driveByFadePower: 5,
+      driveByFadeRate: 11.5,
+      driveByMixLimit: 1.05
+    };
+    var audioTuningDefaults = JSON.parse(JSON.stringify(audioTuningSettings));
+    window.audioTuningSettings = audioTuningSettings;
+
+    var gameSounds = {
+      start:       createGameSound('start', false),
+      countdown:   createGameSound('countdown', false),
+      go:          createGameSound('go', false),
+      engineIdle:  createGameSound('engine_idle', true),
+      engineDrive: createGameSound('engine_drive', true),
+      engineBoost: createGameSound('engine_boost', true),
+      engineDecel: createGameSound('engine_decel', true),
+      playerBrake: createGameSound('player_brake', true),
+      crashLight:  createGameSound('crash_light', false),
+      crashHeavy:  createGameSound('crash_heavy', false),
+      driveBy:     createGameSound('drive_by', true),
+      driveBy2:    createGameSound('drive_by2', true),
+      driveBy3:    createGameSound('drive_by3', true),
+      driveBy4:    createGameSound('drive_by4', true)
+    };
+    var vehicleSoundGroups = [
+      { sound: gameSounds.driveBy,  sprites: [SPRITES.CAR04] },
+      { sound: gameSounds.driveBy2, sprites: [SPRITES.CAR01, SPRITES.CAR02] },
+      { sound: gameSounds.driveBy3, sprites: [SPRITES.TRUCK, SPRITES.SEMI] },
+      { sound: gameSounds.driveBy4, sprites: [SPRITES.CAR03] }
+    ];
+    var engineAudioStarted = false;
+    var raceIntroTimer = null;
+    var countdownTimeUpdate = null;
+    var endSequenceStarted = false;
+    var countdownImages = {
+      three: 'Design/3.png',
+      two: 'Design/2.png',
+      one: 'Design/1.png',
+      go: 'Design/GO.png'
+    };
+
+    function waitForImage(image, name) {
+      return new Promise(function(resolve, reject) {
+        if (image.complete) {
+          if (image.naturalWidth > 0)
+            resolve(image);
+          else
+            reject(new Error('Could not load image ' + name + '.'));
+          return;
+        }
+        image.addEventListener('load', function() { resolve(image); }, { once: true });
+        image.addEventListener('error', function() { reject(new Error('Could not load image ' + name + '.')); }, { once: true });
+      });
+    }
+
+    function preloadImage(name) {
+      var image = new Image();
+      image.src = name;
+      return waitForImage(image, name);
+    }
+
+    function waitForMedia(media, name) {
+      return new Promise(function(resolve, reject) {
+        if (media.readyState >= 4) {
+          resolve(media);
+          return;
+        }
+        var cleanup = function() {
+          media.removeEventListener('canplaythrough', onReady);
+          media.removeEventListener('error', onError);
+        };
+        var onReady = function() {
+          cleanup();
+          resolve(media);
+        };
+        var onError = function() {
+          cleanup();
+          var errorCode = media.error ? media.error.code : 'unknown';
+          reject(new Error('Could not load media ' + name + ' (error ' + errorCode + ').'));
+        };
+        media.addEventListener('canplaythrough', onReady);
+        media.addEventListener('error', onError);
+        media.load();
+      });
+    }
+
+    function preloadMedia(name) {
+      var media = new Audio();
+      media.preload = 'auto';
+      media.src = name;
+      return waitForMedia(media, name);
+    }
+
+    function loadAdditionalAssets() {
+      var assets = [
+        waitForImage(Dom.get('start-art'), 'Design/start.png'),
+        preloadImage('Design/3.png'),
+        preloadImage('Design/2.png'),
+        preloadImage('Design/1.png'),
+        preloadImage('Design/GO.png'),
+        preloadImage('images/mute.png'),
+        waitForMedia(Dom.get('end-video'), 'Design/end.mp4')
+      ];
+      for (var soundName in gameSounds)
+        assets.push(waitForMedia(gameSounds[soundName], 'sounds/' + gameSounds[soundName].audioTuningKey + '.mp3'));
+      assets.push(preloadMedia('music/undertale.mp3'));
+      assets.push(preloadMedia('music/tetris.mp3'));
+      return Promise.all(assets);
+    }
+
+    function createGameSound(name, loop) {
+      var sound = new Audio('sounds/' + name + '.mp3');
+      sound.preload = 'auto';
+      sound.loop = loop;
+      sound.audioTuningKey = name;
+      sound.volume = loop ? 0 : audioTuningSettings.volumes[name];
+      return sound;
+    }
+
+    function playGameSound(sound, description) {
+      if (!sound.paused && !sound.ended)
+        return null;
+      sound.currentTime = 0;
+      sound.volume = audioTuningSettings.volumes[sound.audioTuningKey];
+      sound.muted = Dom.get('music').muted;
+      var playback = sound.play();
+      if (playback && playback.catch) {
+        playback.catch(function(error) {
+          console.warn(description + ' could not play in this browser.', error);
+        });
+      }
+      return playback;
+    }
+
+    function playSequenceSound(sound, description, onComplete) {
+      var completed = false;
+      var timeout;
+      var finish = function(error) {
+        if (completed)
+          return;
+        completed = true;
+        window.clearTimeout(timeout);
+        sound.removeEventListener('ended', onEnded);
+        sound.removeEventListener('error', onError);
+        if (error)
+          console.warn(description + ' could not complete in this browser.', error);
+        onComplete(error);
+      };
+      var onEnded = function() { finish(null); };
+      var onError = function() { finish(new Error(description + ' could not be loaded.')); };
+
+      sound.addEventListener('ended', onEnded);
+      sound.addEventListener('error', onError);
+      sound.currentTime = 0;
+      sound.volume = audioTuningSettings.volumes[sound.audioTuningKey];
+      sound.muted = Dom.get('music').muted;
+      timeout = window.setTimeout(function() {
+        finish(new Error(description + ' playback timed out.'));
+      }, isFinite(sound.duration) && sound.duration > 0 ? (sound.duration + 2) * 1000 : 15000);
+
+      var playback = sound.play();
+      if (playback && playback.catch)
+        playback.catch(finish);
+    }
+
+    function setCountdownFrame(frame, label) {
+      var countdownFrame = Dom.get('countdown-frame');
+      countdownFrame.src = countdownImages[frame];
+      countdownFrame.dataset.frame = frame;
+      countdownFrame.alt = label;
+    }
+
+    function finishRaceIntro() {
+      var raceIntro = Dom.get('race-intro');
+      raceIntro.classList.add('is-fading-out');
+      raceIntroTimer = window.setTimeout(function() {
+        raceIntro.hidden = true;
+        raceIntro.setAttribute('aria-hidden', 'true');
+        raceIntro.className = '';
+        Dom.get('countdown-frame').hidden = true;
+      }, 600);
+    }
+
+    function beginEndSequence() {
+      if (endSequenceStarted)
         return;
+      endSequenceStarted = true;
+      gameStarted = false;
+      Dom.get('music').pause();
+      for (var soundName in gameSounds)
+        gameSounds[soundName].pause();
+      Dom.get('audio-tuning').hidden = true;
+      Dom.get('audio-tuning-toggle').hidden = true;
+      Dom.get('end-screen').hidden = false;
+      window.setTimeout(function() {
+        var video = Dom.get('end-video');
+        video.hidden = false;
+        var playback = video.play();
+        if (playback && playback.catch) {
+          playback.catch(function(error) {
+            console.error('The ending video could not start automatically.', error);
+            video.controls = true;
+            var message = Dom.get('end-video-error');
+            message.textContent = 'Tryck på play för att spela slutvideon.';
+            message.hidden = false;
+          });
+        }
+      }, 2000);
+    }
+
+    function returnToStartScreen() {
+      var video = Dom.get('end-video');
+      video.pause();
+      video.currentTime = 0;
+      video.controls = false;
+      video.hidden = true;
+      Dom.get('end-video-error').hidden = true;
+      Dom.get('end-screen').hidden = true;
+      Dom.get('start-screen').hidden = false;
+      Dom.get('audio-tuning').hidden = true;
+      Dom.get('audio-tuning-toggle').hidden = false;
+      Dom.get('audio-tuning-toggle').setAttribute('aria-expanded', 'false');
+      Dom.get('start-button').disabled = !gameAssetsLoaded;
+      reset();
+      endSequenceStarted = false;
+      engineAudioStarted = false;
+      var music = Dom.get('music');
+      music.currentTime = 0;
+      var playback = music.play();
+      if (playback && playback.catch) {
+        playback.catch(function(error) {
+          console.warn('Background music could not restart at the start screen.', error);
+        });
+      }
+    }
+
+    function showGo() {
+      var countdownFrame = Dom.get('countdown-frame');
+      setCountdownFrame('go', 'Kör!');
       keyLeft = keyRight = keyFaster = keySlower = false;
       gameStarted = true;
+      playSequenceSound(gameSounds.go, 'GO audio', function(error) {
+        if (error)
+          raceIntroTimer = window.setTimeout(finishRaceIntro, 700);
+        else
+          finishRaceIntro();
+      });
+    }
+
+    function runCountdownFallback() {
+      var frames = [
+        ['three', '3'],
+        ['two', '2'],
+        ['one', '1']
+      ];
+      var index = 0;
+      var showNextFrame = function() {
+        if (index >= frames.length) {
+          showGo();
+          return;
+        }
+        setCountdownFrame(frames[index][0], frames[index][1]);
+        index++;
+        raceIntroTimer = window.setTimeout(showNextFrame, 800);
+      };
+      showNextFrame();
+    }
+
+    function startCountdown() {
+      var countdownFrame = Dom.get('countdown-frame');
+      countdownFrame.hidden = false;
+      setCountdownFrame('three', '3');
+      countdownTimeUpdate = function() {
+        var audio = gameSounds.countdown;
+        var progress = isFinite(audio.duration) && audio.duration > 0
+          ? audio.currentTime / audio.duration
+          : audio.currentTime / 3;
+        if (progress < 1 / 3)
+          setCountdownFrame('three', '3');
+        else if (progress < 2 / 3)
+          setCountdownFrame('two', '2');
+        else
+          setCountdownFrame('one', '1');
+      };
+      gameSounds.countdown.addEventListener('timeupdate', countdownTimeUpdate);
+      playSequenceSound(gameSounds.countdown, 'Countdown audio', function(error) {
+        gameSounds.countdown.removeEventListener('timeupdate', countdownTimeUpdate);
+        countdownTimeUpdate = null;
+        if (error)
+          runCountdownFallback();
+        else
+          showGo();
+      });
+    }
+
+    function beginCountdown() {
+      var raceIntro = Dom.get('race-intro');
+      raceIntro.classList.add('is-revealing');
+      raceIntroTimer = window.setTimeout(startCountdown, 900);
+    }
+
+    function startGameAudio() {
+      var engineLayers = [
+        gameSounds.engineIdle,
+        gameSounds.engineDrive,
+        gameSounds.engineBoost,
+        gameSounds.engineDecel,
+        gameSounds.playerBrake,
+        gameSounds.driveBy,
+        gameSounds.driveBy2,
+        gameSounds.driveBy3,
+        gameSounds.driveBy4
+      ];
+      for (var n = 0; n < engineLayers.length; n++) {
+        engineLayers[n].currentTime = 0;
+        engineLayers[n].volume = 0;
+        engineLayers[n].muted = Dom.get('music').muted;
+        var playback = engineLayers[n].play();
+        if (playback && playback.catch) {
+          playback.catch(function(error) {
+            console.warn('Engine audio could not play in this browser.', error);
+          });
+        }
+      }
+      engineAudioStarted = true;
+    }
+
+    function setEngineLayer(sound, targetVolume, dt, fadeRate) {
+      fadeRate = typeof fadeRate === 'number' ? fadeRate : 4;
+      var fade = Math.min(1, dt * fadeRate);
+      sound.volume += (targetVolume - sound.volume) * fade;
+    }
+
+    function updateGameAudio(dt) {
+      if (!engineAudioStarted)
+        return;
+      var musicMuted = Dom.get('music').muted;
+      for (var soundName in gameSounds)
+        gameSounds[soundName].muted = musicMuted;
+      var volumes = audioTuningSettings.volumes;
+      var speedRatio = Util.limit(speed / maxSpeed, 0, 1);
+      var moving = Util.limit((speedRatio - 0.02) / 0.12, 0, 1);
+      var accelerating = keyFaster ? Util.limit((1 - speedRatio) / 0.2, 0, 1) : 0;
+      setEngineLayer(gameSounds.engineIdle, volumes.engine_idle * (1 - moving), dt);
+      setEngineLayer(gameSounds.engineDrive, volumes.engine_drive * moving, dt);
+      setEngineLayer(gameSounds.engineBoost, volumes.engine_boost * accelerating, dt);
+      setEngineLayer(gameSounds.engineDecel, !keyFaster && !keySlower ? volumes.engine_decel * moving : 0, dt);
+      setEngineLayer(gameSounds.playerBrake, keySlower && speed > 1 ? volumes.player_brake : 0, dt);
+    }
+
+    function updateVehicleAudio(dt) {
+      if (!engineAudioStarted)
+        return;
+      var nearestDistances = [];
+      var range = audioTuningSettings.driveByRange;
+      var playerWorld = Util.increase(position + playerZ, 0, trackLength);
+      var n, groupIndex, distanceZ, distanceX, distance, group;
+      for (groupIndex = 0; groupIndex < vehicleSoundGroups.length; groupIndex++)
+        nearestDistances[groupIndex] = range;
+
+      if (!raceFinished) {
+        for (n = 0; n < cars.length; n++) {
+          groupIndex = -1;
+          for (var g = 0; g < vehicleSoundGroups.length; g++) {
+            if (vehicleSoundGroups[g].sprites.indexOf(cars[n].sprite) >= 0) {
+              groupIndex = g;
+              break;
+            }
+          }
+          if (groupIndex < 0)
+            continue;
+          distanceZ = Util.increase(cars[n].z - playerWorld, 0, trackLength);
+          distanceZ = Math.min(distanceZ, trackLength - distanceZ);
+          distanceX = (cars[n].offset - playerX) * roadWidth;
+          distance = Math.sqrt((distanceZ * distanceZ) + (distanceX * distanceX));
+          nearestDistances[groupIndex] = Math.min(nearestDistances[groupIndex], distance);
+        }
+      }
+
+      for (groupIndex = 0; groupIndex < vehicleSoundGroups.length; groupIndex++) {
+        group = vehicleSoundGroups[groupIndex];
+        distance = nearestDistances[groupIndex];
+        var proximity = Math.pow(Util.limit(1 - distance / range, 0, 1), audioTuningSettings.driveByFadePower);
+        nearestDistances[groupIndex] = audioTuningSettings.volumes[group.sound.audioTuningKey] * proximity;
+      }
+      var totalVolume = nearestDistances.reduce(function(total, volume) { return total + volume; }, 0);
+      var mixScale = totalVolume > audioTuningSettings.driveByMixLimit
+        ? audioTuningSettings.driveByMixLimit / totalVolume
+        : 1;
+      for (groupIndex = 0; groupIndex < vehicleSoundGroups.length; groupIndex++)
+        setEngineLayer(
+          vehicleSoundGroups[groupIndex].sound,
+          nearestDistances[groupIndex] * mixScale,
+          dt,
+          audioTuningSettings.driveByFadeRate
+        );
+    }
+
+    function updateAudioTuningOutput(input) {
+      var output = Dom.get(input.dataset.output || input.id.replace('audio-volume-', 'audio-value-'));
+      var value = parseFloat(input.value);
+      if (input.dataset.volume)
+        output.textContent = Math.round(value * 100) + '%';
+      else if (input.dataset.setting === 'driveByRange')
+        output.textContent = Math.round(value) + ' enheter';
+      else if (input.dataset.setting === 'driveByFadeRate')
+        output.textContent = value.toFixed(1) + '×';
+      else
+        output.textContent = value.toFixed(2);
+    }
+
+    function setAudioTuningVolume(key, value) {
+      audioTuningSettings.volumes[key] = value;
+      if (key === 'music') {
+        Dom.get('music').volume = value;
+        return;
+      }
+      for (var soundName in gameSounds) {
+        var sound = gameSounds[soundName];
+        if (sound.audioTuningKey === key) {
+          if (!sound.loop)
+            sound.volume = value;
+          return;
+        }
+      }
+    }
+
+    function syncAudioTuningControls() {
+      var controls = Dom.get('audio-tuning').querySelectorAll('input[type="range"]');
+      for (var n = 0; n < controls.length; n++) {
+        var input = controls[n];
+        input.value = input.dataset.volume
+          ? audioTuningSettings.volumes[input.dataset.volume]
+          : audioTuningSettings[input.dataset.setting];
+        updateAudioTuningOutput(input);
+      }
+    }
+
+    function initializeAudioTuning() {
+      var panel = Dom.get('audio-tuning');
+      if (new URLSearchParams(window.location.search).get('audioTuning') === '1')
+        panel.hidden = false;
+      var toggle = Dom.get('audio-tuning-toggle');
+      toggle.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+      Dom.on(toggle, 'click', function() {
+        panel.hidden = !panel.hidden;
+        toggle.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+      });
+
+      var controls = panel.querySelectorAll('input[type="range"]');
+      for (var n = 0; n < controls.length; n++) {
+        (function(input) {
+          input.addEventListener('input', function() {
+            var value = parseFloat(input.value);
+            if (input.dataset.volume)
+              setAudioTuningVolume(input.dataset.volume, value);
+            else
+              audioTuningSettings[input.dataset.setting] = value;
+            updateAudioTuningOutput(input);
+            Dom.get('audio-tuning-status').textContent = 'Inställning ändrad. Exportera när du vill dela värdena.';
+          });
+        })(controls[n]);
+      }
+      syncAudioTuningControls();
+
+      Dom.on('audio-tuning-reset', 'click', function() {
+        for (var key in audioTuningDefaults.volumes)
+          setAudioTuningVolume(key, audioTuningDefaults.volumes[key]);
+        audioTuningSettings.driveByRange = audioTuningDefaults.driveByRange;
+        audioTuningSettings.driveByFadePower = audioTuningDefaults.driveByFadePower;
+        audioTuningSettings.driveByFadeRate = audioTuningDefaults.driveByFadeRate;
+        audioTuningSettings.driveByMixLimit = audioTuningDefaults.driveByMixLimit;
+        syncAudioTuningControls();
+        Dom.get('audio-tuning-status').textContent = 'Standardvärden återställda.';
+      });
+
+      Dom.on('audio-tuning-export-button', 'click', function() {
+        var result = {
+          volumes: audioTuningSettings.volumes,
+          driveBy: {
+            range: audioTuningSettings.driveByRange,
+            fadePower: audioTuningSettings.driveByFadePower,
+            fadeResponse: audioTuningSettings.driveByFadeRate,
+            mixLimit: audioTuningSettings.driveByMixLimit
+          }
+        };
+        var exportField = Dom.get('audio-tuning-export');
+        exportField.value = JSON.stringify(result, null, 2);
+        exportField.focus();
+        exportField.select();
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(exportField.value).then(function() {
+            Dom.get('audio-tuning-status').textContent = 'Inställningarna kopierades. Klistra in dem i chatten.';
+          }).catch(function(error) {
+            console.warn('Could not copy audio tuning settings.', error);
+            Dom.get('audio-tuning-status').textContent = 'Exporten visas markerad ovan. Kopiera den manuellt och klistra in i chatten.';
+          });
+        } else {
+          Dom.get('audio-tuning-status').textContent = 'Exporten visas markerad ovan. Kopiera den manuellt och klistra in i chatten.';
+        }
+      });
+    }
+
+    Dom.on('start-button', 'click', function() {
+      if (gameStarted || !gameAssetsLoaded || Dom.get('start-button').disabled)
+        return;
+      keyLeft = keyRight = keyFaster = keySlower = false;
       Dom.get('start-screen').hidden = true;
+      var raceIntro = Dom.get('race-intro');
+      raceIntro.hidden = false;
+      raceIntro.setAttribute('aria-hidden', 'false');
+      raceIntro.className = '';
+      Dom.get('countdown-frame').hidden = true;
+      startGameAudio();
+      playSequenceSound(gameSounds.start, 'Start audio', beginCountdown);
     });
+    Dom.on('end-video', 'ended', returnToStartScreen);
 
     var hud = {
       speed:     { value: null, dom: Dom.get('speed_value')     },
@@ -107,7 +706,12 @@
 
     function update(dt) {
 
-      if (!gameStarted || raceFinished) return;
+      if (!gameStarted) return;
+      if (raceFinished) {
+        updateGameAudio(dt);
+        updateVehicleAudio(dt);
+        return;
+      }
       var n, car, carW, sprite, spriteW;
       var playerSegment = findSegment(position+playerZ);
       var playerW       = SPRITES.PLAYER_STRAIGHT.w * SPRITES.SCALE;
@@ -145,6 +749,7 @@
           if (Util.overlap(playerX, playerW, sprite.offset + spriteW/2 * (sprite.offset > 0 ? 1 : -1), spriteW)) {
             speed = maxSpeed/5;
             position = Util.increase(playerSegment.p1.world.z, -playerZ, trackLength); // stop in front of sprite (at front of segment)
+            playGameSound(gameSounds.crashHeavy, 'Heavy crash sound');
             break;
           }
         }
@@ -157,6 +762,7 @@
           if (Util.overlap(playerX, playerW, car.offset, carW, 0.8)) {
             speed    = car.speed * (car.speed/speed);
             position = Util.increase(car.z, -playerZ, trackLength);
+            playGameSound(gameSounds.crashLight, 'Light crash sound');
             break;
           }
         }
@@ -182,6 +788,7 @@
             var bestRaceTime = Util.toFloat(Dom.storage.fast_race_time);
             if (!bestRaceTime || raceTime < bestRaceTime)
               Dom.storage.fast_race_time = raceTime;
+            beginEndSequence();
           }
         } else {
           raceStarted = true;
@@ -190,6 +797,8 @@
 
       updateHud('speed',            5 * Math.round(speed/500));
       updateHud('race_time', formatTime(raceTime));
+      updateGameAudio(dt);
+      updateVehicleAudio(dt);
     }
 
     //-------------------------------------------------------------------------
@@ -553,6 +1162,8 @@
     // THE GAME LOOP
     //=========================================================================
 
+    initializeAudioTuning();
+
     Game.run({
       canvas: canvas, render: render, update: update, stats: stats, step: step,
       images: ["background", "sprites"],
@@ -570,23 +1181,46 @@
         background = images[0];
         sprites    = images[1];
         reset();
-        Dom.get('start-button').disabled = false;
+        loadAdditionalAssets().then(function() {
+          gameAssetsLoaded = true;
+          Dom.get('asset-loading-status').hidden = true;
+          Dom.get('start-button').textContent = 'STARTA SPELET';
+          Dom.get('start-button').disabled = false;
+        }).catch(function(error) {
+          console.error('Game assets could not be loaded.', error);
+          Dom.get('asset-loading-status').textContent = 'Resurserna kunde inte laddas. Kontrollera anslutningen och ladda om.';
+          Dom.get('asset-loading-status').classList.add('error');
+          Dom.get('start-button').textContent = 'LADDNING MISSLYCKADES';
+        });
       }
     });
 
     function reset() {
       canvas.width  = width;
       canvas.height = height;
+      position = 0;
+      speed = 0;
+      playerX = 0;
       raceTime = 0;
       raceStarted = false;
       completedLaps = 0;
       raceFinished = false;
+      keyLeft = keyRight = keyFaster = keySlower = false;
+      skyOffset = hillOffset = treeOffset = 0;
       Dom.get('race_status').hidden = true;
+      Dom.get('race-intro').hidden = true;
       cameraDepth            = 1 / Math.tan((fieldOfView/2) * Math.PI/180);
       playerZ                = (cameraHeight * cameraDepth);
       resolution             = height/480;
 
       if (segments.length == 0) resetRoad();
+      else {
+        for (var n = 0; n < segments.length; n++)
+          segments[n].cars = [];
+        resetCars();
+      }
+      updateHud('speed', 0);
+      updateHud('race_time', formatTime(0));
     }
 
   </script>
