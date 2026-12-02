@@ -539,7 +539,7 @@ function waitForIframe(frame, path) {
     frame.addEventListener("load", onReady, { once: true });
     frame.addEventListener("error", onError, { once: true });
     pendingMediaCancels.add(onCancel);
-    const timeout = window.setTimeout(() => finish(new Error(`Loading ${path} timed out.`)), 15000);
+    const timeout = window.setTimeout(() => finish(new Error(`Loading ${path} timed out.`)), 30000);
     timers.set(timeout, null);
     frame.src = new URL(path, document.baseURI).href;
   });
@@ -696,7 +696,8 @@ async function presentDestination(door) {
   } catch (error) {
     if (currentState !== STATES.CLOSING) {
       console.error(`Could not prepare content for door ${door.day}.`, error);
-      showStatus(`Door ${door.day}: content could not be loaded. Please try again later.`);
+      const contentReference = door.source || `YouTube video ${door.videoId}`;
+      showStatus(`Door ${door.day}: could not load ${contentReference}. ${error.message}`);
       currentState = STATES.CONTENT_PLAYING;
     }
   }
@@ -788,7 +789,7 @@ async function playDeviceIntro(door) {
   return duration;
 }
 
-// The television starts silently, then tunes through static and a picture card.
+// The television starts silently, then tunes through static and a test card.
 async function playTvStartup(door, silentStartDuration) {
   screenVideo.hidden = true;
   screenImage.hidden = true;
@@ -809,7 +810,7 @@ async function playTvStartup(door, silentStartDuration) {
   const staticFinished = await playStaticSegment(door, reducedMotion.matches ? 80 : 650);
   if (!staticFinished || currentState !== STATES.DEVICE_LOADING) return false;
 
-  showStatus(`Fine-tuning the TV picture for door ${door.day}…`);
+  showStatus(`Displaying the test card for door ${door.day}…`);
   screenImage.hidden = false;
   await waitForImage(screenImage, "assets/TV/testbild.png");
   if (currentState !== STATES.DEVICE_LOADING) return false;
@@ -817,7 +818,7 @@ async function playTvStartup(door, silentStartDuration) {
     tvBeepAudio,
     "assets/sound/beep.mp3",
     door,
-    "TV picture cue"
+    "Test-card beep"
   );
   if (currentState !== STATES.DEVICE_LOADING) return false;
   await wait(Math.max(reducedMotion.matches ? 100 : 950, beepDuration ?? 0));
@@ -866,7 +867,7 @@ async function playGame(door) {
   gameLoading.textContent = `Loading ${door.gameTitle}…`;
 
   try {
-    const response = await fetch(gamePath, { method: "HEAD" });
+    const response = await fetch(gamePath);
     if (!response.ok) throw new Error(`The game request failed with status ${response.status}.`);
     if (currentState !== STATES.DEVICE_LOADING) return;
 
@@ -890,7 +891,8 @@ async function playGame(door) {
       screenGame.hidden = true;
       screenGame.src = "about:blank";
       gameLoading.hidden = true;
-      gameError.textContent = `${door.gameTitle} could not be loaded. Close the TV and try again.`;
+      const reason = error instanceof Error ? ` ${error.message}` : "";
+      gameError.textContent = `${door.gameTitle} could not be loaded.${reason} Close the TV and try again.`;
       gameError.hidden = false;
       showStatus("");
     }
@@ -899,20 +901,12 @@ async function playGame(door) {
 
 function playLiveVideo(door) {
   const frame = document.createElement("iframe");
-
   frame.className = "screen-live";
   frame.title = `YouTube livestream for door ${door.day}`;
-
-  frame.allow =
-    "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-
+  frame.allow = "autoplay; encrypted-media; picture-in-picture";
   frame.allowFullscreen = true;
   frame.referrerPolicy = "strict-origin-when-cross-origin";
-
-  frame.src =
-    `https://www.youtube.com/embed/${encodeURIComponent(door.videoId)}` +
-    "?autoplay=1&mute=1&controls=0&playsinline=1";
-
+  frame.src = `https://www.youtube.com/embed/${encodeURIComponent(door.videoId)}?autoplay=1&mute=1&controls=0&playsinline=1`;
   screenLive = frame;
   crtScreen.append(frame);
   showStatus("");
