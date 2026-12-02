@@ -182,11 +182,24 @@ function loadEnemyScaredFrame(variant, frame) {
 }
 
 function loadEnemyScaredFrames() {
+  const failedFrames = [];
   return Promise.all(Array.from({ length: SCARED_VARIANT_COUNT }, (_, index) =>
     Promise.all(Array.from({ length: SCARED_FRAME_COUNT }, (_, frame) =>
       loadEnemyScaredFrame(index + SCARED_FRAME_SET_OFFSET, frame + 1)
+        .catch(error => {
+          failedFrames.push(error.message);
+          return null;
+        })
     ))
-  ));
+  )).then(frames => {
+    if (failedFrames.length > 0) {
+      console.warn(
+        `${failedFrames.length} scared enemy sprite frame(s) failed to load; using regular enemy sprites as fallback.`,
+        failedFrames
+      );
+    }
+    return frames;
+  });
 }
 
 function loadMonsterFrame(filename, width = null, height = null) {
@@ -585,7 +598,10 @@ export function drawEnemyScared(ctx, x, y, w, h, frame, facingLeft, appearance) 
   ));
   const frameIndex = (facingLeft ? 0 : 4) + (Math.abs(Math.trunc(frame)) % 4);
   const image = ENEMY_SCARED_FRAMES[variant]?.[frameIndex];
-  if (!image) throw new Error('Enemy scared frames must load before drawing.');
+  if (!image) {
+    drawEnemyGround(ctx, x, y, w, h, frame, facingLeft, variant);
+    return;
+  }
   const drawHeight = h * 1.35;
   const drawWidth = drawHeight * image.naturalWidth / image.naturalHeight;
   ctx.drawImage(

@@ -52,7 +52,7 @@ ctx.imageSmoothingEnabled = false;
 // Game instance
 // ---------------------------------------------------------------------------
 
-const debugLevel = false;
+const debugLevel = new URLSearchParams(location.search).has('debug');
 const game = debugLevel ? new Game(ctx, { debugLevel }) : new Game(ctx);
 
 function setupDebugPanel() {
@@ -676,6 +676,6 @@ game.init()
     ctx.fillStyle = '#C0D0FF';
     ctx.font = '12px monospace';
     ctx.fillText(err.message, CANVAS_W / 2, CANVAS_H / 2 + 10);
-    ctx.fillText('Open index.html via a local server (e.g. npx serve .)', CANVAS_W / 2, CANVAS_H / 2 + 35);
+    ctx.fillText('Check that all game assets are available on the server.', CANVAS_W / 2, CANVAS_H / 2 + 35);
     console.error(err);
   });
