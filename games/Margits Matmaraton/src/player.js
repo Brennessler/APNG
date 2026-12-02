@@ -10,7 +10,10 @@ import {
 } from './constants.js';
 import * as Input from './input.js';
 import { drawPlayer, megaTransformGrowth } from './sprites.js';
-import { playJump, playDie, playPowerup } from './audio.js';
+import {
+  playJump, playDie, playPowerup, playLaunchSound,
+  playSpinnerImpactSound, playLongSlideLaugh
+} from './audio.js';
 
 // Physics constants
 const WALK_SPEED      = 220;   // px/s max horizontal speed
@@ -140,6 +143,9 @@ export class Player {
     this._spinAngle = 0;
     this._spinRate = 0;
     this._spinnerCooldowns = new Map();
+    this._launchSoundCount = 0;
+    this._spinnerImpactSoundCount = 0;
+    this._longSlideLaughPlayed = false;
     this.manualDebugZones = false;
     this._autoSequenceConfig = autoSequence;
     this.autoSequenceActive = Boolean(autoSequence?.autopilot ?? autoSequence?.enabled);
@@ -491,6 +497,13 @@ export class Player {
       this.onGround = false;
       this._resolveY(level);
     }
+    if (level.levelIndex === 3 && !this._longSlideLaughPlayed &&
+        this.onGround && this._slopeDirection &&
+        this.centerX >= 115 * TILE_SIZE && this.centerX <= 185 * TILE_SIZE &&
+        this.centerY >= 188 * TILE_SIZE && this.centerY <= 258 * TILE_SIZE) {
+      this._longSlideLaughPlayed = true;
+      playLongSlideLaugh();
+    }
     if (this.onGround) {
       this._doubleJumpAnimationTime = 0;
       this._launchMomentumTime = 0;
@@ -726,6 +739,7 @@ export class Player {
           this.manualDebugZones = false;
           this._autoRunStarted = true;
         }
+        playLaunchSound(this._launchSoundCount++);
         this._applyLaunch(zone.vx, zone.vy, zone.spin, zone.momentumDuration ??
           level.slidePhysics?.launchMomentumDuration ?? 0, level.levelIndex === 3);
       } else if (zone.type === 'boost') {
@@ -1065,6 +1079,7 @@ export class Player {
         const tangentScale = tangentSpeed > 0
           ? Math.min(SPINNER_TANGENT_SCALE, MAX_SPINNER_TANGENT_SPEED / tangentSpeed)
           : 0;
+        playSpinnerImpactSound(this._spinnerImpactSoundCount++);
         this._applyLaunch(
           normalX * SPINNER_LAUNCH_SPEED + spinnerVX * tangentScale,
           normalY * SPINNER_LAUNCH_SPEED + spinnerVY * tangentScale,
@@ -1185,6 +1200,9 @@ export class Player {
     this._spinAngle = 0;
     this._spinRate = 0;
     this._spinnerCooldowns.clear();
+    this._launchSoundCount = 0;
+    this._spinnerImpactSoundCount = 0;
+    this._longSlideLaughPlayed = false;
     this.resetAutoSequence();
     this._megaTransforming = false;
     this._megaTransformElapsed = 0;
