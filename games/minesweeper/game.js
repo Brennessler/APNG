@@ -9,11 +9,17 @@
     const bestEl = document.getElementById('best');
     const flagModeEl = document.getElementById('flag-mode');
     const appEl = document.querySelector('.app');
+    const resultDialogEl = document.getElementById('result-dialog');
+    const resultTitleEl = document.getElementById('result-title');
+    const resultMessageEl = document.getElementById('result-message');
+    const playAgainEl = document.getElementById('play-again');
+    const celebrationLayerEl = document.getElementById('celebration-layer');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     const FACES = { ready: '🙂', playing: '🙂', won: '😎', lost: '😵' };
     const BEST_KEY = 'christmasCalendar.minesweeper.best';
     const LEGACY_BEST_KEY = 'minesweeper-best';
-    const BEST_LEVEL_KEY = 'intermediate-12x12';
+    const BEST_LEVEL_KEY = 'intermediate-12x12-20';
 
     let game = null;
     let seconds = 0;
@@ -21,6 +27,9 @@
     let flagMode = false;
     let pressTimer = null;
     let longPressed = false;
+    let outcomeTimer = null;
+    let celebrationTimer = null;
+    let outcomeShown = false;
     const boardWrapEl = document.querySelector('.board-wrap');
     function cellSizeFor(rows, cols) {
         const gap = Number.parseFloat(window.getComputedStyle(boardEl).gap) || 2;
@@ -53,7 +62,7 @@
 
     function saveBest(time) {
         const all = bestTimes();
-        if (!all[BEST_LEVEL_KEY] || time < all[BEST_LEVEL_KEY]) {
+        if (!Number.isFinite(all[BEST_LEVEL_KEY]) || time < all[BEST_LEVEL_KEY]) {
             all[BEST_LEVEL_KEY] = time;
             localStorage.setItem(BEST_KEY, JSON.stringify(all));
         }
@@ -61,7 +70,7 @@
 
     function showBest() {
         const best = bestTimes()[BEST_LEVEL_KEY];
-        bestEl.textContent = best ? `Best: ${best}s` : '';
+        bestEl.textContent = Number.isFinite(best) ? `Best: ${best}s` : '';
     }
 
     function pad(n) { return String(Math.max(0, Math.min(999, n))).padStart(3, '0'); }
@@ -82,12 +91,16 @@
     }
 
     function newGame() {
+        clearOutcomeEffects();
+        if (pressTimer !== null) clearTimeout(pressTimer);
+        pressTimer = null;
+        longPressed = false;
         game = Minesweeper.createGame('intermediate');
         stopTimer();
         seconds = 0;
         timerEl.textContent = pad(0);
         resetEl.textContent = FACES.ready;
-        appEl.classList.remove('won');
+        appEl.classList.remove('won', 'lost');
         render();
         fitBoard();
         showBest();
@@ -136,25 +149,72 @@
     }
 
     function endCheck() {
-        if (game.status === 'won' || game.status === 'lost') {
-            stopTimer();
-            resetEl.textContent = FACES[game.status];
-            if (game.status === 'won') {
-                saveBest(seconds);
-                showBest();
-                banner('You win! 🎉', 'win');
-            } else {
-                banner('Boom. Try again.', 'lose');
-                markWrongFlags();
+        if (outcomeShown || (game.status !== 'won' && game.status !== 'lost')) return;
+        outcomeShown = true;
+        stopTimer();
+        resetEl.textContent = FACES[game.status];
+
+        if (game.status === 'won') {
+            appEl.classList.add('won');
+            saveBest(seconds);
+            showBest();
+            if (!reducedMotion.matches) {
+                appEl.classList.add('win-burst');
+                startConfetti();
             }
+        } else {
+            appEl.classList.add('lost');
+            markWrongFlags();
         }
+
+        outcomeTimer = window.setTimeout(() => {
+            outcomeTimer = null;
+            showOutcome();
+        }, reducedMotion.matches ? 0 : 220);
     }
 
-    function banner(text, kind) {
-        const el = document.createElement('div');
-        el.className = `banner ${kind}`;
-        el.textContent = text;
-        boardEl.appendChild(el);
+    function showOutcome() {
+        if (game.status !== 'won' && game.status !== 'lost') return;
+        const won = game.status === 'won';
+        resultTitleEl.textContent = won
+            ? '🎄 MINRÖJARENS MÄSTARE 🎄'
+            : '💥 GOD JUL DIN JÄVEL';
+        resultMessageEl.textContent = won
+            ? 'Julen är räddad.'
+            : 'Du trampade på julstämningen.';
+        playAgainEl.textContent = won ? 'SPELA IGEN' : 'FÖRSÖK IGEN';
+        resultDialogEl.showModal();
+        playAgainEl.focus();
+    }
+
+    function startConfetti() {
+        if (reducedMotion.matches) return;
+        const colors = ['#d9544d', '#f0cc7d', '#4cc38a', '#f8f2df'];
+        for (let index = 0; index < 18; index++) {
+            const piece = document.createElement('span');
+            piece.className = 'confetti-piece';
+            piece.style.left = `${(index * 47 + 11) % 100}%`;
+            piece.style.animationDelay = `${(index % 6) * 24}ms`;
+            piece.style.setProperty('--drift', `${((index * 17) % 7 - 3) * 15}px`);
+            piece.style.backgroundColor = colors[index % colors.length];
+            celebrationLayerEl.appendChild(piece);
+        }
+        celebrationTimer = window.setTimeout(() => {
+            celebrationLayerEl.replaceChildren();
+            appEl.classList.remove('win-burst');
+            celebrationTimer = null;
+        }, 1500);
+    }
+
+    function clearOutcomeEffects() {
+        if (outcomeTimer !== null) clearTimeout(outcomeTimer);
+        if (celebrationTimer !== null) clearTimeout(celebrationTimer);
+        outcomeTimer = null;
+        celebrationTimer = null;
+        outcomeShown = false;
+        celebrationLayerEl.replaceChildren();
+        appEl.classList.remove('win-burst');
+        if (resultDialogEl.open) resultDialogEl.close();
     }
 
     function markWrongFlags() {
@@ -223,6 +283,11 @@
     boardEl.addEventListener('touchmove', () => clearTimeout(pressTimer));
 
     resetEl.addEventListener('click', () => newGame());
+    playAgainEl.addEventListener('click', () => {
+        newGame();
+        resetEl.focus();
+    });
+    resultDialogEl.addEventListener('cancel', (event) => event.preventDefault());
     flagModeEl.addEventListener('click', () => {
         flagMode = !flagMode;
         flagModeEl.classList.toggle('on', flagMode);
