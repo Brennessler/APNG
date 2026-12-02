@@ -4,34 +4,17 @@
  *
  * Supported sounds:
  *   jump, gem, stomp, powerup, die, levelComplete
- * Sample effects:
- *   launch, spinner impact, long slide
  */
 
 let ctx = null;
 let muted = false;
 let currentMusic = null;
 const activeMusic = new Set();
-const activeSoundEffects = new Map();
-const soundEffectSources = new Map();
 const BACKGROUND_MUSIC_URL = new URL(
   '../../../assets/sound/Its The Most Wonderful Time Of The Year (8 Bit Version).mp3',
   import.meta.url
 );
 const CRASH_MUSIC_URL = new URL('../Design/crash.mp3', import.meta.url).href;
-const MARGIT_SOUND_EFFECTS = {
-  launch1: new URL('../Design/Boing1.mp3', import.meta.url).href,
-  launch2: new URL('../Design/Boing2.mp3', import.meta.url).href,
-  hit1: new URL('../Design/MargitSounds/hit1.mp3', import.meta.url).href,
-  hit2: new URL('../Design/MargitSounds/hit2.mp3', import.meta.url).href,
-  hit3: new URL('../Design/MargitSounds/hit3.mp3', import.meta.url).href,
-  hit4: new URL('../Design/MargitSounds/hit4.mp3', import.meta.url).href,
-  aow: new URL('../Design/MargitSounds/AOW.mp3', import.meta.url).href,
-  ouf: new URL('../Design/MargitSounds/OUF.mp3', import.meta.url).href,
-  ow: new URL('../Design/MargitSounds/Ow.mp3', import.meta.url).href,
-  yikes: new URL('../Design/MargitSounds/YIKES.mp3', import.meta.url).href,
-  laugh: new URL('../Design/MargitSounds/laugh.mp3', import.meta.url).href
-};
 
 /** Lazily create the AudioContext on first use (browser autoplay policy). */
 function getCtx() {
@@ -109,53 +92,6 @@ export function playStomp() {
 export function playPowerup() {
   const notes = [440, 550, 660, 880];
   notes.forEach((n, i) => setTimeout(() => beep(n, 0.07, 0.25), i * 60));
-}
-
-function playSampleEffect(name, volume = 0.75) {
-  if (muted) return;
-  const url = MARGIT_SOUND_EFFECTS[name];
-  if (!url) throw new TypeError(`Unsupported sound effect: ${name}`);
-
-  let source = soundEffectSources.get(name);
-  if (!source) {
-    source = new Audio(url);
-    source.preload = 'auto';
-    soundEffectSources.set(name, source);
-    source.load();
-  }
-
-  const effect = source.cloneNode();
-  effect.volume = volume;
-  activeSoundEffects.set(effect, volume);
-  let finished = false;
-  const cleanup = () => {
-    if (finished) return false;
-    finished = true;
-    activeSoundEffects.delete(effect);
-    return true;
-  };
-  const reportFailure = error => {
-    if (cleanup()) console.error(`Could not play sound effect ${name}`, error);
-  };
-  effect.addEventListener('ended', cleanup, { once: true });
-  effect.addEventListener('error', () => reportFailure(effect.error), { once: true });
-  const playPromise = effect.play();
-  if (playPromise && typeof playPromise.catch === 'function') {
-    playPromise.catch(reportFailure);
-  }
-}
-
-export function playLaunchSound(index) {
-  playSampleEffect(index % 2 === 0 ? 'launch1' : 'launch2');
-}
-
-export function playSpinnerImpactSound(index) {
-  const sounds = ['hit1', 'aow', 'hit2', 'ouf', 'hit3', 'ow', 'hit4', 'yikes'];
-  playSampleEffect(sounds[index % sounds.length]);
-}
-
-export function playLongSlideLaugh() {
-  playSampleEffect('laugh');
 }
 
 export function stopMusic(track = null) {
@@ -255,9 +191,6 @@ export function toggleMute() {
   muted = !muted;
   for (const music of activeMusic) {
     music.volume = muted ? 0 : music.targetVolume;
-  }
-  for (const [effect, volume] of activeSoundEffects) {
-    effect.volume = muted ? 0 : volume;
   }
   return muted;
 }
