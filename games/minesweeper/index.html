@@ -23,6 +23,15 @@
             <button class="flag-mode" id="flag-mode" title="Flag mode (touch)" aria-pressed="false">🚩 Flag</button>
             <span class="best" id="best"></span>
         </footer>
+
+        <dialog class="result-dialog" id="result-dialog" aria-labelledby="result-title" aria-describedby="result-message">
+            <div class="celebration-layer" id="celebration-layer" aria-hidden="true"></div>
+            <div class="result-content">
+                <h2 id="result-title"></h2>
+                <p id="result-message"></p>
+                <button class="play-again" id="play-again" type="button"></button>
+            </div>
+        </dialog>
     </main>
     <script src="minesweeper-core.js"></script>
     <script src="game.js"></script>

@@ -229,8 +229,8 @@ function updateScoreboard() {
   } else if (legacyMinesweeperRaw !== null) {
     try {
       const bestTimes = JSON.parse(legacyMinesweeperRaw);
-      const storedTime = Number(bestTimes?.["intermediate-12x12"]);
-      if (Number.isFinite(storedTime) && storedTime > 0) minesweeperTime = storedTime;
+      const storedTime = bestTimes?.["intermediate-12x12-20"];
+      if (Number.isFinite(storedTime) && storedTime >= 0) minesweeperTime = storedTime;
     } catch (error) {
       console.error("Could not parse the stored Minesweeper best time.", error);
     }
