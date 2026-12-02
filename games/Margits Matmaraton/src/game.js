@@ -217,6 +217,14 @@ export class Game {
 
   start() {
     if (this._state !== 'title' || this._gameMessage) return;
+    if (!this._introSeen) {
+      this._beginIntroSequence();
+      return;
+    }
+    this._showStartInstructions();
+  }
+
+  _showStartInstructions() {
     this._showGameMessage({
       id: 'controls',
       title: 'Så styr du Margit',
@@ -347,13 +355,14 @@ export class Game {
   }
 
   _beginAfterStartMessage() {
-    if (this._introSeen) {
-      this._state = 'playing';
-      this._introSequence = null;
-      this._persistProgress();
-      playBackgroundMusic();
-      return;
-    }
+    this._state = 'playing';
+    this._introSequence = null;
+    this._introSeen = true;
+    this._persistProgress();
+    playBackgroundMusic();
+  }
+
+  _beginIntroSequence() {
     this._introSeen = true;
     this._persistProgress();
     this._state = 'intro';
@@ -1455,8 +1464,8 @@ export class Game {
       if (sequence.blackElapsed >= sequence.finalBlackDuration) {
         stopMusic();
         this._introSequence = null;
-        this._state = 'playing';
-        playBackgroundMusic();
+        this._state = 'title';
+        this._showStartInstructions();
       }
     }
   }
