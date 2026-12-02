@@ -10,16 +10,33 @@ import {
 } from './constants.js';
 import {
   drawTileSolid, drawTilePlatform, drawTileSlide, drawTileSpike, drawTileFlag,
-  drawCollectible, drawFolkBeer, drawStoreFixtures, DANGER_VARIANTS
+  drawCollectible, drawFolkBeer, drawCigarettePickup, drawStoreFixtures, DANGER_VARIANTS
 } from './sprites.js';
+import { LEVEL5_DEBRIS_SHEET } from './environmentData.js';
 import {
   createHorizontalLevelVisuals, drawEnvironmentDebug, drawHorizontalLevelMidground,
   drawHorizontalLevelProps, drawLevel1Scenery, drawLevel1Solid,
   drawLevel1Platform, createVerticalLevelVisuals, drawVerticalLevelMidground,
   drawVerticalLevelProps, drawVerticalLevelSolid, drawVerticalLevelPlatform,
-  drawVerticalLevelSlide, drawLevel4Spinner, drawLevel5DestroyedTiles,
+  drawVerticalLevelSlide, drawLevel4Spinner, drawLevel5Debris,
   drawLevel5DestructionEffects, drawShopFloorTile, isGlobalFloorLevel
 } from './environment.js';
+
+function destructionMaterialForTile(tile) {
+  if (tile === TILE_PLATFORM) return 'shelf';
+  if (tile === TILE_SPIKE) return 'glass';
+  if (tile === TILE_SLIDE_LEFT || tile === TILE_SLIDE_RIGHT) return 'metal';
+  return 'masonry';
+}
+
+const DEBRIS_MOTIONS = [
+  { x: -7, y: -3, vx: -190, vy: -200, size: 23, spin: -7 },
+  { x: 5, y: -8, vx: 90, vy: -250, size: 20, spin: 6 },
+  { x: -2, y: 3, vx: -55, vy: -140, size: 18, spin: -9 },
+  { x: 8, y: 2, vx: 205, vy: -185, size: 24, spin: 8 },
+  { x: 0, y: -5, vx: 35, vy: -295, size: 16, spin: -5 },
+  { x: -5, y: 5, vx: -130, vy: -95, size: 21, spin: 10 }
+];
 
 export class Level {
   /**
@@ -61,8 +78,10 @@ export class Level {
     this.autoSequence = data.autoSequence ?? null;
     this._autoSequenceEventTimes = new Map();
     this._debris = [];
+    this._debrisSequence = 0;
     this._destroyedTiles = new Map();
     this._destroyedFixtures = new Set();
+    this._destroyedFloorTiles = new Set();
     this._destructionEffects = [];
 
     // Animation timer for collectibles
@@ -180,57 +199,86 @@ export class Level {
 
     this.tiles[row][col] = TILE_EMPTY;
     const tileKey = row * this.cols + col;
-    const frame = tile === TILE_SOLID ? 'damagedSolid'
-      : tile === TILE_PLATFORM ? 'brokenShelf' : null;
-    if (frame) {
-      this._destroyedTiles.set(tileKey, { col, row, frame });
-      this.addDestructionEffect(
-        tile === TILE_SOLID ? 'brickRubble' : 'glassShards',
-        (col + 0.5) * TILE_SIZE, (row + 1) * TILE_SIZE,
-        tile === TILE_SOLID ? 56 : 52
-      );
-    }
+    const material = destructionMaterialForTile(tile);
+    this._destroyedTiles.set(tileKey, { col, row, frame: 'removed', material });
     const tileX = col * TILE_SIZE;
     const tileY = row * TILE_SIZE;
+    let destroyedFixture = false;
     for (const fixture of this._environmentVisuals?.midground ?? []) {
       if (!fixture.destructionFrame ||
           tileX + TILE_SIZE <= fixture.x || tileX >= fixture.x + fixture.width ||
           tileY + TILE_SIZE <= fixture.y || tileY >= fixture.y + fixture.height) continue;
       this._destroyedFixtures.add(fixture.id);
+      destroyedFixture = true;
     }
-    const colors = tile === TILE_SPIKE
-      ? ['#B34235', '#E87835', '#F9F2DF']
-      : tile === TILE_PLATFORM
-        ? ['#75513D', '#D3A94A', '#E7E2D3']
-        : ['#75513D', '#B96D37', '#D3A94A'];
-    const pieces = [
-      { x: 4, y: 5, vx: -78, vy: -190, size: 8 },
-      { x: 20, y: 7, vx: 42, vy: -230, size: 7 },
-      { x: 8, y: 20, vx: -34, vy: -120, size: 6 },
-      { x: 23, y: 22, vx: 88, vy: -165, size: 8 }
-    ];
-    for (let i = 0; i < pieces.length; i++) {
-      const piece = pieces[i];
-      this._debris.push({
-        x: col * TILE_SIZE + piece.x,
-        y: row * TILE_SIZE + piece.y,
-        vx: piece.vx,
-        vy: piece.vy,
-        size: piece.size,
-        color: colors[i % colors.length],
-        angle: 0,
-        spin: (i % 2 ? 1 : -1) * (4 + i),
-        life: 0.65
-      });
-    }
+    const centerX = (col + 0.5) * TILE_SIZE;
+    const impactY = (row + 1) * TILE_SIZE;
+    this.spawnDestructionDebris(centerX, impactY, material);
+    if (destroyedFixture) this.spawnDestructionDebris(centerX, impactY, 'shelf', 4);
+    this.addDestructionEffect(
+      LEVEL5_DEBRIS_SHEET.materials[material].impact,
+      centerX, impactY, tile === TILE_SPIKE ? 64 : 56
+    );
     return true;
   }
 
-  addDestructionEffect(assetId, x, y, width) {
+  spawnDestructionDebris(x, y, material, count = 6) {
     if (this.levelIndex !== 4) {
       throw new Error('Level 5 destruction visuals can only be added to Level 5.');
     }
-    this._destructionEffects.push({ assetId, x, y, width, life: 0.8 });
+    const spriteSet = LEVEL5_DEBRIS_SHEET.materials[material];
+    if (!spriteSet) throw new RangeError(`Unknown Level 5 debris material "${material}".`);
+    if (!Number.isInteger(count) || count < 0) {
+      throw new RangeError('Level 5 debris count must be a non-negative integer.');
+    }
+    for (let index = 0; index < count; index++) {
+      const motion = DEBRIS_MOTIONS[(this._debrisSequence + index) % DEBRIS_MOTIONS.length];
+      this._debris.push({
+        x: x + motion.x,
+        y: y + motion.y,
+        vx: motion.vx,
+        vy: motion.vy,
+        size: motion.size,
+        frameIndex: spriteSet.frames[(this._debrisSequence + index) % spriteSet.frames.length],
+        angle: 0,
+        spin: motion.spin,
+        life: 0.85
+      });
+    }
+    this._debrisSequence += count;
+  }
+
+  addDestructionEffect(frameIndex, x, y, width, life = 0.38) {
+    if (this.levelIndex !== 4) {
+      throw new Error('Level 5 destruction visuals can only be added to Level 5.');
+    }
+    if (!Number.isInteger(frameIndex) ||
+        frameIndex < 0 || frameIndex >= LEVEL5_DEBRIS_SHEET.columns * LEVEL5_DEBRIS_SHEET.rows) {
+      throw new RangeError(`Unknown Level 5 debris effect frame "${frameIndex}".`);
+    }
+    this._destructionEffects.push({ frameIndex, x, y, width, life });
+  }
+
+  handleBlockImpact(x, y, material) {
+    if (this.levelIndex !== 4) {
+      throw new Error('Block impacts can only be handled in Level 5.');
+    }
+    const spriteSet = LEVEL5_DEBRIS_SHEET.materials[material];
+    if (!spriteSet) throw new RangeError(`Unknown Level 5 debris material "${material}".`);
+    this.spawnDestructionDebris(x, y, material, 8);
+    this.addDestructionEffect(spriteSet.impact, x, y, 72);
+  }
+
+  damageFloorTile(col) {
+    if (this.levelIndex !== 4 || !Number.isInteger(col) ||
+        col < 0 || col >= this.cols || this.tileAt(col, this.rows - 1) !== TILE_SOLID ||
+        this._destroyedFloorTiles.has(col)) return false;
+    this._destroyedFloorTiles.add(col);
+    const x = (col + 0.5) * TILE_SIZE;
+    const y = (this.rows - 1) * TILE_SIZE;
+    this.spawnDestructionDebris(x, y, 'masonry', 4);
+    this.addDestructionEffect(LEVEL5_DEBRIS_SHEET.materials.masonry.impact, x, y, 48);
+    return true;
   }
 
   takeMonsterTile(col, row) {
@@ -257,11 +305,18 @@ export class Level {
       case TILE_SLIDE_RIGHT: drawTileSlide(context, 0, 0, this.theme); break;
     }
     this.tiles[row][col] = TILE_EMPTY;
-    return sprite;
+    return { image: sprite, material: destructionMaterialForTile(tile) };
   }
 
   destroyMonsterTilesInBounds(x, y, width, height) {
     if (this.levelIndex !== 4 || width <= 0 || height <= 0) return 0;
+    const floorY = (this.rows - 1) * TILE_SIZE;
+    if (y < floorY && y + height >= floorY - 1) {
+      const firstFloorCol = Math.max(0, Math.floor(x / TILE_SIZE));
+      const lastFloorCol = Math.min(this.cols - 1,
+        Math.floor((x + width - 0.01) / TILE_SIZE));
+      for (let col = firstFloorCol; col <= lastFloorCol; col++) this.damageFloorTile(col);
+    }
     const firstCol = Math.max(0, Math.floor(x / TILE_SIZE));
     const lastCol = Math.min(this.cols - 1, Math.floor((x + width - 0.01) / TILE_SIZE));
     const firstRow = Math.max(0, Math.floor(y / TILE_SIZE));
@@ -540,7 +595,8 @@ export class Level {
         switch (tile) {
           case TILE_SOLID:
             if (r === this.rows - 1 && isGlobalFloorLevel(this.levelIndex)) {
-              drawShopFloorTile(ctx, c, px, py);
+              drawShopFloorTile(ctx, c, px, py,
+                this.levelIndex === 4 && this._destroyedFloorTiles.has(c));
             } else if (this._environmentVisuals) {
               const sprite = this._environmentVisuals.solidSprites.get(r * this.cols + c);
               if (!sprite) throw new Error(`Missing Level 1 solid visual at ${c},${r}.`);
@@ -590,27 +646,15 @@ export class Level {
       }
     }
 
-    if (this.levelIndex === 4) {
-      drawLevel5DestroyedTiles(ctx, this, camera);
-      drawLevel5DestructionEffects(ctx, this._destructionEffects, camera);
-    }
-
     if (this._environmentVisuals) {
       drawHorizontalLevelProps(ctx, this._environmentVisuals, this);
     } else if (this._verticalEnvironmentVisuals) {
       drawVerticalLevelProps(ctx, this._verticalEnvironmentVisuals, this);
     }
 
-    for (const piece of this._debris) {
-      if (piece.x + piece.size < camera.x || piece.x > camera.x + CANVAS_W ||
-          piece.y + piece.size < camera.y || piece.y > camera.y + CANVAS_H) continue;
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, piece.life / 0.2);
-      ctx.translate(piece.x + piece.size / 2, piece.y + piece.size / 2);
-      ctx.rotate(piece.angle);
-      ctx.fillStyle = piece.color;
-      ctx.fillRect(-piece.size / 2, -piece.size / 2, piece.size, piece.size);
-      ctx.restore();
+    if (this.levelIndex === 4) {
+      drawLevel5DestructionEffects(ctx, this._destructionEffects, camera);
+      drawLevel5Debris(ctx, this._debris, camera);
     }
 
     const gates = this.autoSequence?.enabled
@@ -700,7 +744,7 @@ export class Level {
       const x = pickup.x * TILE_SIZE + TILE_SIZE / 2;
       const y = pickup.y * TILE_SIZE + TILE_SIZE / 2 + Math.round(bob / 2);
       if (pickup.id === 'snus-tin') {
-        drawFolkBeer(ctx, x, y, TILE_SIZE * pulse, this._t);
+        drawCigarettePickup(ctx, x, y, TILE_SIZE * pulse, this._t);
         continue;
       }
       const iconX = x - 8;

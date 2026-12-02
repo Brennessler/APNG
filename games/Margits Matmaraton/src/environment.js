@@ -4,7 +4,7 @@ import {
 } from './constants.js';
 import {
   HORIZONTAL_LEVEL_VISUALS, LEVEL3_BACKGROUND_ZONES,
-  LEVEL3_BACKGROUND_TRANSITION_PX, LEVEL5_DESTRUCTION_FRAMES,
+  LEVEL3_BACKGROUND_TRANSITION_PX, LEVEL5_DEBRIS_SHEET,
   VERTICAL_LEVEL_VISUALS
 } from './environmentData.js';
 import { SCENERY_ASSETS, measureVisibleBounds } from '../Design/Leveldata/scenografi-data.js';
@@ -29,7 +29,8 @@ const SOLID_ASSET_NAMES = [
   'pillar_middle', 'pillar_top', 'solid_fallback', 'vent_bottom',
   'vent_ceiling_mount', 'vent_middle'
 ];
-const ENVIRONMENT_DEBUG = false;
+const ENVIRONMENT_DEBUG = typeof window !== 'undefined' &&
+  new URLSearchParams(window.location.search).has('environmentDebug');
 
 const ASSET_PATHS = {
   background: 'envir/Level1&2&5/horistonal-neutral-base.png',
@@ -41,6 +42,9 @@ for (const [levelIndex, config] of Object.entries(HORIZONTAL_LEVEL_VISUALS)) {
   ASSET_PATHS[`end:${levelIndex}`] = config.end.path;
   if (config.crates) ASSET_PATHS[`crates:${levelIndex}`] = config.crates.path;
   if (config.midground) ASSET_PATHS[`midground:${levelIndex}`] = config.midground.path;
+  if (config.midground?.destructionPath) {
+    ASSET_PATHS[`midground-destruction:${levelIndex}`] = config.midground.destructionPath;
+  }
 }
 for (const zone of LEVEL3_BACKGROUND_ZONES) {
   ASSET_PATHS[`level3-background:${zone.zone}`] = zone.path;
@@ -55,7 +59,9 @@ for (const [levelIndex, config] of Object.entries(VERTICAL_LEVEL_VISUALS)) {
     }
   }
 }
-ASSET_PATHS['destruction:5'] = 'envir/Level1&2&5/level5/destruction/destruction.png';
+ASSET_PATHS['floor-destruction:5'] =
+  'envir/Level1&2&5/level5/destruction/dest-floors.png';
+ASSET_PATHS['debris:5'] = LEVEL5_DEBRIS_SHEET.path;
 for (const name of SOLID_ASSET_NAMES) {
   ASSET_PATHS[`solid:${name}`] =
     `envir/Level1&2&5/Level1/blocks/assets/${name}.png`;
@@ -67,7 +73,8 @@ const level3BackgroundLayers = new Map();
 const sceneryCatalogUrl = new URL('../Design/Leveldata/scenografi-data.js', import.meta.url);
 let loadPromise = null;
 const UNTRIMMED_ASSETS = new Set([
-  'background', 'floor', 'destruction:5',
+  'background', 'floor', 'floor-destruction:5', 'debris:5',
+  'midground-destruction:4',
   ...LEVEL3_BACKGROUND_ZONES.map(zone => `level3-background:${zone.zone}`),
   ...Object.keys(VERTICAL_LEVEL_VISUALS).flatMap(levelIndex =>
     Object.keys(VERTICAL_LEVEL_VISUALS[levelIndex]).map(assetType =>
@@ -189,11 +196,28 @@ export function loadEnvironmentSprites() {
         for (const [assetId, asset] of Object.entries(config.midground.assets)) {
           validateFrame(midgroundImage, asset.frame, `level ${levelIndex + 1} ${assetId}`);
         }
+        if (config.midground.destructionPath) {
+          const destructionImage = getAsset(`midground-destruction:${levelIndex}`).image;
+          for (const [assetId, asset] of Object.entries(config.midground.assets)) {
+            validateFrame(destructionImage, asset.frame,
+              `level ${levelIndex + 1} destroyed ${assetId}`);
+          }
+        }
       }
     }
-    const destructionImage = getAsset('destruction:5').image;
-    for (const [assetId, frame] of Object.entries(LEVEL5_DESTRUCTION_FRAMES)) {
-      validateFrame(destructionImage, frame, `Level 5 ${assetId}`);
+    const destroyedFloorImage = getAsset('floor-destruction:5').image;
+    for (let index = 0; index < FLOOR_FRAME.count; index++) {
+      validateFrame(destroyedFloorImage, {
+        x: index * FLOOR_FRAME.width,
+        y: FLOOR_FRAME.y,
+        width: FLOOR_FRAME.width,
+        height: FLOOR_FRAME.height
+      }, `Level 5 destroyed floor ${index}`);
+    }
+    const debrisImage = getAsset('debris:5').image;
+    for (let index = 0; index < LEVEL5_DEBRIS_SHEET.columns * LEVEL5_DEBRIS_SHEET.rows;
+      index++) {
+      validateFrame(debrisImage, debrisSourceFrame(index), `Level 5 debris ${index}`);
     }
     const sourceImages = new Map(sceneryLoaded);
     for (const asset of SCENERY_ASSETS) {
@@ -698,8 +722,8 @@ export function drawLevel1Scenery(ctx, placements, camera) {
   ctx.restore();
 }
 
-export function drawShopFloorTile(ctx, tileColumn, x, y) {
-  const { image } = getAsset('floor');
+export function drawShopFloorTile(ctx, tileColumn, x, y, destroyed = false) {
+  const { image } = getAsset(destroyed ? 'floor-destruction:5' : 'floor');
   const moduleIndex = positiveModulo(tileColumn, FLOOR_FRAME.count);
   const sourceX = moduleIndex * FLOOR_FRAME.width;
   ctx.imageSmoothingEnabled = false;
@@ -761,12 +785,11 @@ export function drawHorizontalLevelMidground(ctx, visuals, level, destroyedFixtu
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   for (const placement of visuals.midground) {
-    const isDestroyed = destroyedFixtures?.has(placement.id) && placement.destructionFrame;
-    const frame = isDestroyed
-      ? LEVEL5_DESTRUCTION_FRAMES[placement.destructionFrame]
-      : placement.frame;
+    const isDestroyed = level.levelIndex === 4 &&
+      destroyedFixtures?.has(placement.id) && placement.destructionFrame;
+    const frame = placement.frame;
     const image = isDestroyed
-      ? getAsset('destruction:5').image
+      ? getAsset('midground-destruction:4').image
       : getAsset(`midground:${level.levelIndex}`).image;
     const width = placement.width;
     const height = width * frame.height / frame.width;
@@ -988,32 +1011,39 @@ export function drawLevel4Spinner(ctx, prop, position) {
   ctx.restore();
 }
 
-export function drawLevel5DestroyedTiles(ctx, level, camera) {
-  if (level.levelIndex !== 4 || level._destroyedTiles.size === 0) return;
-  const { image } = getAsset('destruction:5');
+export function drawLevel5Debris(ctx, pieces, camera) {
+  if (!pieces?.length) return;
+  const { image } = getAsset('debris:5');
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  for (const destroyed of level._destroyedTiles.values()) {
-    if (!visibleInView(destroyed.col * TILE_SIZE, destroyed.row * TILE_SIZE,
-        TILE_SIZE, TILE_SIZE, camera)) continue;
-    const frame = LEVEL5_DESTRUCTION_FRAMES[destroyed.frame];
-    if (!frame) throw new Error(`Unknown Level 5 destroyed-tile frame "${destroyed.frame}".`);
+  for (const piece of pieces) {
+    const frame = debrisSourceFrame(piece.frameIndex);
+    const width = piece.size;
+    const height = width * LEVEL5_DEBRIS_SHEET.cellHeight /
+      LEVEL5_DEBRIS_SHEET.cellWidth;
+    if (!visibleInView(piece.x - width / 2, piece.y - height / 2,
+        width, height, camera)) continue;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, piece.life / 0.18);
+    ctx.translate(piece.x, piece.y);
+    ctx.rotate(piece.angle);
     ctx.drawImage(image, frame.x, frame.y, frame.width, frame.height,
-      destroyed.col * TILE_SIZE, destroyed.row * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+      -width / 2, -height / 2, width, height);
+    ctx.restore();
   }
   ctx.restore();
 }
 
 export function drawLevel5DestructionEffects(ctx, effects, camera) {
   if (!effects?.length) return;
-  const { image } = getAsset('destruction:5');
+  const { image } = getAsset('debris:5');
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   for (const effect of effects) {
-    const frame = LEVEL5_DESTRUCTION_FRAMES[effect.assetId];
-    if (!frame) throw new Error(`Unknown Level 5 destruction effect "${effect.assetId}".`);
+    const frame = debrisSourceFrame(effect.frameIndex);
     const width = effect.width;
-    const height = width * frame.height / frame.width;
+    const height = width * LEVEL5_DEBRIS_SHEET.cellHeight /
+      LEVEL5_DEBRIS_SHEET.cellWidth;
     const x = effect.x - width / 2;
     const y = effect.y - height;
     if (!visibleInView(x, y, width, height, camera)) continue;
@@ -1022,6 +1052,20 @@ export function drawLevel5DestructionEffects(ctx, effects, camera) {
       x, y, width, height);
   }
   ctx.restore();
+}
+
+function debrisSourceFrame(frameIndex) {
+  const { cellWidth, cellHeight, columns, rows } = LEVEL5_DEBRIS_SHEET;
+  if (!Number.isInteger(frameIndex) || frameIndex < 0 ||
+      frameIndex >= columns * rows) {
+    throw new RangeError(`Unknown Level 5 debris frame "${frameIndex}".`);
+  }
+  return {
+    x: (frameIndex % columns) * cellWidth,
+    y: Math.floor(frameIndex / columns) * cellHeight,
+    width: cellWidth,
+    height: cellHeight
+  };
 }
 
 function visibleInView(x, y, width, height, camera) {
@@ -1079,7 +1123,7 @@ export function drawEnvironmentDebug(ctx, level, visuals, camera) {
       const y = destroyed.row * TILE_SIZE;
       if (!visibleInView(x, y, TILE_SIZE, TILE_SIZE, camera)) continue;
       ctx.fillStyle = '#fff';
-      ctx.fillText(`DESTROYED ${destroyed.frame}`, x + 1, y + 8);
+      ctx.fillText('DESTROYED', x + 1, y + 8);
     }
   }
 

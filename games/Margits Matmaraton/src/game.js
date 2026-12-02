@@ -30,7 +30,7 @@ import {
 import { LEVEL_DATA } from './levelData.js';
 import { Cigarette, CIGARETTE } from './cigarette.js';
 
-const DEBUG_LEVEL = false;
+const DEBUG_LEVEL = true;
 const BEER2_PLATFORM_COLUMN = 12;
 const BEER2_PLATFORM_ROW = 3;
 const BEER2_FIRST_IMAGE_DURATION = 4.6;
@@ -1526,16 +1526,15 @@ export class Game {
         for (let offset = 1; offset <= distance; offset++) {
           const col = playerColumn + direction * offset;
           if (col < 0 || col >= this._level.cols) break;
-          const image = this._level.takeMonsterTile(col, row);
-          if (image) {
+          const takenTile = this._level.takeMonsterTile(col, row);
+          if (takenTile) {
             this._fallingCeilingBlocks.push({
-              image,
+              image: takenTile.image,
+              material: takenTile.material,
               x: col * TILE_SIZE,
               y: row * TILE_SIZE,
               vy: 0,
-              shakeTime: CEILING_SHAKE_DURATION,
-              landed: false,
-              elapsed: 0
+              shakeTime: CEILING_SHAKE_DURATION
             });
           }
         }
@@ -1543,10 +1542,6 @@ export class Game {
     }
 
     this._fallingCeilingBlocks = this._fallingCeilingBlocks.filter(block => {
-      if (block.landed) {
-        block.elapsed += dt;
-        return block.elapsed < FIRE_EFFECT_DURATION;
-      }
       if (block.shakeTime > 0) {
         block.shakeTime = Math.max(0, block.shakeTime - dt);
         return true;
@@ -1562,14 +1557,13 @@ export class Game {
         if (!this._level.isSolid(col, row) && !this._level.isPlatform(col, row)) continue;
         block.y = row * TILE_SIZE - TILE_SIZE;
         block.vy = 0;
-        block.landed = true;
-        block.elapsed = 0;
         this._spawnFireEffect(block.x + TILE_SIZE / 2, block.y + TILE_SIZE);
-        this._level.addDestructionEffect(
-          'toppledDisplay', block.x + TILE_SIZE / 2, block.y + TILE_SIZE, 72
+        this._level.handleBlockImpact(
+          block.x + TILE_SIZE / 2, block.y + TILE_SIZE, block.material
         );
         landed = true;
       }
+      if (landed) return false;
       if (!landed) {
         block.vy = nextVelocity;
         block.y = nextY;
@@ -1766,8 +1760,16 @@ export class Game {
     const candidate = candidates[0];
     let item = null;
     if (candidate?.kind === 'tile') {
-      const image = this._level.takeMonsterTile(candidate.col, candidate.row);
-      if (image) item = { image, width: image.width, height: image.height, kind: 'tile' };
+      const takenTile = this._level.takeMonsterTile(candidate.col, candidate.row);
+      if (takenTile) {
+        item = {
+          image: takenTile.image,
+          width: takenTile.image.width,
+          height: takenTile.image.height,
+          kind: 'tile',
+          material: takenTile.material
+        };
+      }
     } else if (candidate?.kind === 'enemy') {
       const { enemy } = candidate;
       const image = document.createElement('canvas');
@@ -1795,6 +1797,7 @@ export class Game {
       y: hand.y - height / 2,
       w: width,
       h: height,
+      material: item.material ?? 'masonry',
       vx: Math.cos(MEGA_THROW_ANGLE) * MEGA_THROW_SPEED * direction,
       vy: -Math.sin(MEGA_THROW_ANGLE) * MEGA_THROW_SPEED
     };
@@ -1833,6 +1836,11 @@ export class Game {
         for (let col = left; col <= right; col++) {
           if (this._level.tileAt(col, row) === TILE_EMPTY) continue;
           this._level.destroyMonsterTile(col, row);
+          this._level.handleBlockImpact(
+            projectile.x + projectile.w / 2,
+            projectile.y + projectile.h / 2,
+            projectile.material
+          );
           this._megaProjectile = null;
           return;
         }

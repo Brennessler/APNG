@@ -36,13 +36,18 @@ const LEVEL5_CRATE_FRAMES = {
   crate_stack_top: { x: 1177, y: 340, width: 319, height: 311 }
 };
 
-export const LEVEL5_DESTRUCTION_FRAMES = {
-  brokenShelf: { x: 34, y: 23, width: 430, height: 479 },
-  toppledDisplay: { x: 513, y: 104, width: 493, height: 375 },
-  brokenSign: { x: 1028, y: 172, width: 482, height: 236 },
-  brickRubble: { x: 25, y: 607, width: 471, height: 311 },
-  glassShards: { x: 549, y: 618, width: 438, height: 261 },
-  damagedSolid: { x: 1058, y: 537, width: 442, height: 423 }
+export const LEVEL5_DEBRIS_SHEET = {
+  path: 'envir/Level1&2&5/level5/destruction/des-debree.png',
+  cellWidth: 192,
+  cellHeight: 128,
+  columns: 8,
+  rows: 8,
+  materials: {
+    masonry: { frames: [24, 25, 26, 27, 28, 29, 30, 31], impact: 62 },
+    shelf: { frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], impact: 61 },
+    glass: { frames: [32, 33, 34, 35, 36, 37, 38, 39], impact: 63 },
+    metal: { frames: [8, 9, 10, 11, 12, 13, 14, 15], impact: 60 }
+  }
 };
 
 const level2Assets = {
@@ -63,28 +68,52 @@ const level2Assets = {
 const level5Assets = {
   wineShelf: {
     frame: { x: 88, y: 36, width: 398, height: 255 },
-    destructionFrame: 'brokenShelf'
+    destructionFrame: true
   },
   emptyBeerShelf: {
     frame: { x: 584, y: 10, width: 368, height: 283 },
-    destructionFrame: 'brokenShelf'
+    destructionFrame: true
   },
-  spiritsCabinet: { frame: { x: 1069, y: 6, width: 327, height: 294 } },
+  spiritsCabinet: {
+    frame: { x: 1069, y: 6, width: 327, height: 294 },
+    destructionFrame: true
+  },
   emptyJulolDisplay: {
     frame: { x: 93, y: 290, width: 387, height: 333 },
-    destructionFrame: 'toppledDisplay'
+    destructionFrame: true
   },
-  bagInBox: { frame: { x: 577, y: 290, width: 382, height: 330 } },
-  alcoholFree: { frame: { x: 1090, y: 285, width: 300, height: 337 } },
-  beerSign: { frame: { x: 104, y: 620, width: 363, height: 145 } },
+  bagInBox: {
+    frame: { x: 577, y: 290, width: 382, height: 330 },
+    destructionFrame: true
+  },
+  alcoholFree: {
+    frame: { x: 1090, y: 285, width: 300, height: 337 },
+    destructionFrame: true
+  },
+  beerSign: {
+    frame: { x: 104, y: 620, width: 363, height: 145 },
+    destructionFrame: true
+  },
   wineSign: {
-    frame: { x: 601, y: 637, width: 334, height: 143 },
-    destructionFrame: 'brokenSign'
+    frame: { x: 601, y: 637, width: 334, height: 124 },
+    destructionFrame: true
   },
-  spiritsSign: { frame: { x: 1054, y: 620, width: 366, height: 160 } },
-  informationCounter: { frame: { x: 81, y: 808, width: 412, height: 205 } },
-  basketStorage: { frame: { x: 631, y: 761, width: 276, height: 252 } },
-  premiumCabinet: { frame: { x: 1063, y: 746, width: 342, height: 271 } }
+  spiritsSign: {
+    frame: { x: 1054, y: 620, width: 366, height: 160 },
+    destructionFrame: true
+  },
+  informationCounter: {
+    frame: { x: 81, y: 808, width: 412, height: 205 },
+    destructionFrame: true
+  },
+  basketStorage: {
+    frame: { x: 631, y: 761, width: 276, height: 252 },
+    destructionFrame: true
+  },
+  premiumCabinet: {
+    frame: { x: 1063, y: 746, width: 342, height: 271 },
+    destructionFrame: true
+  },
 };
 
 const level2Placements = [
@@ -185,6 +214,7 @@ export const HORIZONTAL_LEVEL_VISUALS = {
     },
     midground: {
       path: 'envir/Level1&2&5/level5/midground/spritesheet-l5.png',
+      destructionPath: 'envir/Level1&2&5/level5/destruction/des-midground-spritesheet.png',
       assets: level5Assets,
       placements: level5Placements
     },

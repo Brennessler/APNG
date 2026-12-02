@@ -114,6 +114,8 @@ let END_IMAGE = null;
 let FIRE_IMAGE = null;
 let DANGER_SHEET_IMAGE = null;
 let COLLECTIBLE_SHEET_IMAGE = null;
+let BEER_POWERUP_IMAGE = null;
+let CIGARETTE_PICKUP_IMAGE = null;
 let dangerSpriteLoadPromise = null;
 const ENEMY_WALK_ROWS = [0, 127, 257, 384, 507, 635, 768];
 const ENEMY_JUMP_CENTERS = [127, 120, 104, 94, 80, 70];
@@ -555,7 +557,9 @@ export function loadCharacterSprites() {
     loadEnemyScaredFrames(),
     ...Array.from({ length: 6 }, (_, index) => loadBloodSplashFrame(index)),
     loadDangerSprites(),
-    loadDesignImage('collectables.png', 1536, 1024)
+    loadDesignImage('collectables.png', 1536, 1024),
+    loadDesignImage('beer.png'),
+    loadDesignImage('cigg.png')
   ]).then((loaded) => {
     MEGA_IDLE_FRAMES.splice(0, MEGA_IDLE_FRAMES.length,
       ...loaded[5].map((image, index) =>
@@ -589,6 +593,8 @@ export function loadCharacterSprites() {
     ENEMY_SCARED_FRAMES.splice(0, ENEMY_SCARED_FRAMES.length, ...loaded[15]);
     BLOOD_SPLASH_FRAMES.splice(0, BLOOD_SPLASH_FRAMES.length, ...loaded.slice(16, 22));
     COLLECTIBLE_SHEET_IMAGE = loaded[23];
+    BEER_POWERUP_IMAGE = loaded[24];
+    CIGARETTE_PICKUP_IMAGE = loaded[25];
   });
 }
 
@@ -1341,15 +1347,22 @@ export function drawCollectible(ctx, x, y, id = 'cat-food', size = TILE_SIZE * 0
   }
 }
 
-/**
- * Draw the long-can power-up.
- */
-export function drawFolkBeer(ctx, x, y, size = TILE_SIZE * 0.8, time = 0) {
-  const blink = Math.sin(time * 9) > 0;
+function drawPowerupPickup(ctx, image, x, y, size, time) {
+  if (!image) throw new Error('Power-up sprite was used before loading.');
+  const width = size * image.naturalWidth / image.naturalHeight;
   ctx.save();
-  if (blink) ctx.globalAlpha = 0.72;
-  drawPixels(ctx, STORE_TILES.beer, Math.round(x - size * 0.21), Math.round(y - size / 2), size * 0.42, size);
+  if (Math.sin(time * 9) > 0) ctx.globalAlpha = 0.72;
+  ctx.drawImage(image,
+    Math.round(x - width / 2), Math.round(y - size / 2), width, size);
   ctx.restore();
+}
+
+export function drawFolkBeer(ctx, x, y, size = TILE_SIZE * 0.8, time = 0) {
+  drawPowerupPickup(ctx, BEER_POWERUP_IMAGE, x, y, size, time);
+}
+
+export function drawCigarettePickup(ctx, x, y, size = TILE_SIZE * 0.8, time = 0) {
+  drawPowerupPickup(ctx, CIGARETTE_PICKUP_IMAGE, x, y, size, time);
 }
 
 function drawShape(ctx, colour, points, outline = DETAIL.outline) {

@@ -8,9 +8,17 @@ import level3Design from './level3Design.js';
 import level4Design from './level4Design.js';
 import level5Design from './level5Design.js';
 
+const LEVEL_NAMES = [
+  '1. Entré och nybakt',
+  '2. Kött & fisk',
+  '3. Konservhyllorna',
+  '4. Pantmaskinen',
+  '5. Systembolaget'
+];
+
 const DEPARTMENTS = [
   {
-    name: 'Level 1 – Entrén & Nybakat',
+    name: LEVEL_NAMES[0],
     sign: 'ENTRANCE  •  BAKERY  •  FRESH BREAD',
     theme: { wall: 9, ceiling: 7, shelf: 8, floor: 9, accent: 12, sign: 10, holiday: 11, cold: 4, variety: 0, signText: 'BAKERY', shortSign: 'FRESH BREAD' },
     columns: 160,
@@ -37,7 +45,7 @@ const DEPARTMENTS = [
     ]
   },
   {
-    name: 'Level 2 – Kött & Fisk',
+    name: LEVEL_NAMES[1],
     sign: 'MEAT  •  SEAFOOD  •  DELI',
     theme: { wall: 3, ceiling: 6, shelf: 2, floor: 4, accent: 11, sign: 7, holiday: 11, cold: 5, variety: 1, signText: 'SEAFOOD', shortSign: 'MEAT & FISH' },
     columns: 172,
@@ -67,7 +75,7 @@ const DEPARTMENTS = [
     ]
   },
   {
-    name: 'Level 3 – Konservkaos',
+    name: LEVEL_NAMES[2],
     sign: 'CANNED GOODS  •  MEGA SAVINGS',
     theme: { wall: 2, ceiling: 7, shelf: 8, floor: 3, accent: 10, sign: 11, holiday: 13, cold: 4, variety: 2, signText: 'CANNED GOODS', shortSign: 'MEGA SAVINGS' },
     columns: 188,
@@ -97,7 +105,7 @@ const DEPARTMENTS = [
     ]
   },
   {
-    name: 'Level 4 – Dryckesdepån',
+    name: LEVEL_NAMES[3],
     sign: 'DRINKS  •  SODA  •  FOLKÖL',
     theme: { wall: 1, ceiling: 6, shelf: 2, floor: 3, accent: 14, sign: 10, holiday: 12, cold: 4, variety: 3, signText: 'DRINKS', shortSign: 'FOLKÖL' },
     columns: 200,
@@ -133,7 +141,7 @@ const DEPARTMENTS = [
     ]
   },
   {
-    name: 'Level 5 – Julruschen',
+    name: LEVEL_NAMES[4],
     sign: 'CHRISTMAS  •  CHECKOUT  •  EXIT',
     theme: { wall: 8, ceiling: 7, shelf: 13, floor: 9, accent: 11, sign: 10, holiday: 13, cold: 5, variety: 4, signText: 'CHRISTMAS', shortSign: 'CHECKOUT' },
     columns: 232,
@@ -428,4 +436,7 @@ export const LEVEL_DATA = DEPARTMENTS.map((original, index) => {
     gems: department.collectibles.map(([id, x, y]) => ({ id, x, y })),
     levelIndex: index
   };
-});
+}).map((level, index) => ({
+  ...level,
+  name: LEVEL_NAMES[index] ?? level.name
+}));
