@@ -7,71 +7,71 @@ const midground = '../envir/Level1&2&5/Level1/midground/';
 export const SCENERY_ASSETS = [
   {
     id: 'baking-counter', label: 'Bakery counter', category: 'Bakery',
-    source: `${midground}baking-l1.png`, region: { x: 0, y: 0, width: 400, height: 205 },
+    source: `${midground}baking-l1.webp`, region: { x: 0, y: 0, width: 400, height: 205 },
     anchor: 'floor'
   },
   {
     id: 'baking-shelf', label: 'Bakery shelf', category: 'Bakery',
-    source: `${midground}baking-l1.png`, region: { x: 400, y: 0, width: 450, height: 205 },
+    source: `${midground}baking-l1.webp`, region: { x: 400, y: 0, width: 450, height: 205 },
     anchor: 'floor'
   },
   {
     id: 'baking-case', label: 'Bakery case', category: 'Bakery',
-    source: `${midground}baking-l1.png`, region: { x: 850, y: 0, width: 395, height: 205 },
+    source: `${midground}baking-l1.webp`, region: { x: 850, y: 0, width: 395, height: 205 },
     anchor: 'floor'
   },
   {
     id: 'bread-low', label: 'Bread low', category: 'Bakery',
-    source: `${midground}bread-low.png`, anchor: 'floor'
+    source: `${midground}bread-low.webp`, anchor: 'floor'
   },
   {
     id: 'bread-mid', label: 'Bread mid', category: 'Bakery',
-    source: `${midground}bread-mid.png`, anchor: 'floor'
+    source: `${midground}bread-mid.webp`, anchor: 'floor'
   },
   {
     id: 'bread-tall', label: 'Bread tall', category: 'Bakery',
-    source: `${midground}bread-tall.png`, anchor: 'floor'
+    source: `${midground}bread-tall.webp`, anchor: 'floor'
   },
   {
     id: 'fika-low', label: 'Fika low', category: 'Bakery',
-    source: `${midground}fika-low.png`, anchor: 'floor'
+    source: `${midground}fika-low.webp`, anchor: 'floor'
   },
   {
     id: 'fika-midminus', label: 'Fika mid-minus', category: 'Bakery',
-    source: `${midground}fika-midminus.png`, anchor: 'floor'
+    source: `${midground}fika-midminus.webp`, anchor: 'floor'
   },
   {
     id: 'fika-midplus', label: 'Fika mid-plus', category: 'Bakery',
-    source: `${midground}fika-midplus.png`, anchor: 'floor'
+    source: `${midground}fika-midplus.webp`, anchor: 'floor'
   },
   {
     id: 'sign-nybakat', label: 'Sign: Nybakat', category: 'Signs',
-    source: `${midground}signs-l1.png`, region: { x: 0, y: 0, width: 450, height: 142 },
+    source: `${midground}signs-l1.webp`, region: { x: 0, y: 0, width: 450, height: 142 },
     anchor: 'wall-center'
   },
   {
     id: 'sign-bageri', label: 'Sign: Bageri', category: 'Signs',
-    source: `${midground}signs-l1.png`, region: { x: 450, y: 0, width: 450, height: 142 },
+    source: `${midground}signs-l1.webp`, region: { x: 450, y: 0, width: 450, height: 142 },
     anchor: 'wall-center'
   },
   {
     id: 'sign-brod-fika', label: 'Sign: Bröd & Fika', category: 'Signs',
-    source: `${midground}signs-l1.png`, region: { x: 900, y: 0, width: 337, height: 142 },
+    source: `${midground}signs-l1.webp`, region: { x: 900, y: 0, width: 337, height: 142 },
     anchor: 'wall-center'
   },
   {
     id: 'wreath', label: 'Wreath', category: 'Decor',
-    source: `${midground}decore.png`, region: { x: 0, y: 0, width: 200, height: 122 },
+    source: `${midground}decore.webp`, region: { x: 0, y: 0, width: 200, height: 122 },
     anchor: 'wall-center'
   },
   {
     id: 'garland', label: 'Garland', category: 'Decor',
-    source: `${midground}decore.png`, region: { x: 200, y: 0, width: 500, height: 122 },
+    source: `${midground}decore.webp`, region: { x: 200, y: 0, width: 500, height: 122 },
     anchor: 'wall-upper'
   },
   {
     id: 'hanging-stars', label: 'Hanging stars', category: 'Decor',
-    source: `${midground}decore.png`, region: { x: 700, y: 0, width: 345, height: 122 },
+    source: `${midground}decore.webp`, region: { x: 700, y: 0, width: 345, height: 122 },
     anchor: 'ceiling'
   }
 ];

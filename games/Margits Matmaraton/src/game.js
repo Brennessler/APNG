@@ -21,7 +21,8 @@ import {
 } from './audio.js';
 import {
   buildCollectiblePresentations, COLLECTIBLES, drawBloodSplash, drawEndImage, drawFireEffect,
-  drawIntroSequenceImage, drawMegaSequenceImage, drawStoreBackground, loadCharacterSprites
+  drawIntroSequenceImage, drawMegaSequenceImage, drawStoreBackground, loadCharacterSprites,
+  loadIntroSequenceImages
 } from './sprites.js';
 import {
   drawLevel1Background, drawLevel3Background, drawLevel4Background,
@@ -218,10 +219,33 @@ export class Game {
   start() {
     if (this._state !== 'title' || this._gameMessage) return;
     if (!this._introSeen) {
-      this._beginIntroSequence();
+      this._prepareIntroSequence();
       return;
     }
     this._showStartInstructions();
+  }
+
+  _prepareIntroSequence() {
+    this._showGameMessage({
+      id: 'intro-loading',
+      title: 'Förbereder introduktionen',
+      body: 'Laddar bildsekvensen. Spelet startar strax.',
+      dismissible: false
+    });
+    loadIntroSequenceImages().then(() => {
+      if (this._gameMessage?.id === 'intro-loading') {
+        this._gameMessage = null;
+        this._messageContinuation = null;
+      }
+      this._beginIntroSequence();
+    }).catch(error => {
+      console.error('Could not load the Margit intro sequence.', error);
+      this._showGameMessage({
+        id: 'intro-load-error',
+        title: 'Introduktionen kunde inte laddas',
+        body: 'Du kan fortsätta spela utan introduktionen.'
+      }, 'start');
+    });
   }
 
   _showStartInstructions() {
@@ -342,7 +366,7 @@ export class Game {
   }
 
   dismissGameMessage() {
-    if (!this._gameMessage) return;
+    if (!this._gameMessage || this._gameMessage.dismissible === false) return;
     const continuation = this._messageContinuation;
     this._gameMessage = null;
     this._messageContinuation = null;

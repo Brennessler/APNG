@@ -186,7 +186,7 @@ button {
   position: relative;
   width: 100%;
   aspect-ratio: 3 / 2;
-  background: #0d0b0a url("assets/background/background.png") center / contain no-repeat;
+  background: #0d0b0a url("assets/background/background.webp") center / contain no-repeat;
   pointer-events: auto;
   isolation: isolate;
 }
@@ -432,7 +432,7 @@ button {
   position: absolute;
   z-index: 0;
   inset: 0;
-  background: url("assets/background/background.png") center / min(100vw, 150vh, 1536px) auto no-repeat;
+  background: url("assets/background/background.webp") center / min(100vw, 150vh, 1536px) auto no-repeat;
   content: "";
   filter: brightness(.2) blur(3px);
   transform: scale(1.02);
