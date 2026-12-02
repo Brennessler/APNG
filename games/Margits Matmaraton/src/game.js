@@ -30,7 +30,7 @@ import {
 import { LEVEL_DATA } from './levelData.js';
 import { Cigarette, CIGARETTE } from './cigarette.js';
 
-const DEBUG_LEVEL = true;
+const DEBUG_LEVEL = false;
 const BEER2_PLATFORM_COLUMN = 12;
 const BEER2_PLATFORM_ROW = 3;
 const BEER2_FIRST_IMAGE_DURATION = 4.6;
