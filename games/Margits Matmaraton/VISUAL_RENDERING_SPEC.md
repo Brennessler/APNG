@@ -68,7 +68,7 @@ Normal gameplay is drawn back-to-front in this order (`Game.draw()`):
    floor modules, and temporary debris from the supplied destruction sheets.
 5. **Entrance and exit props** — image-only artwork anchored to the floor,
    boundaries, or level end; it does not affect collision or progression.
-6. **Tile debris** — short-lived sprite fragments from `des-debree.png`
+6. **Tile debris** — short-lived sprite fragments from `des-debree.webp`
    (Level 5 while Mega Margit is active).
 7. **Sequence-gate graphics** — dashed ellipses and a moving marker when gate
    data exists. The current level data does not define active gates.
@@ -108,26 +108,26 @@ rendering:
 
 | World Y range | Zone | Background |
 |---|---|---|
-| 0–760 | 4 | `Design/envir/level3/background/bg-l3-04.png` |
-| 760–1520 | 3 | `Design/envir/level3/background/bg-l3-03.png` |
-| 1520–2280 | 2 | `Design/envir/level3/background/bg-l3-02.png` |
-| 2280–3040 | 1 | `Design/envir/level3/background/bg-l3-01.png` |
+| 0–760 | 4 | `Design/envir/level3/background/bg-l3-04.webp` |
+| 760–1520 | 3 | `Design/envir/level3/background/bg-l3-03.webp` |
+| 1520–2280 | 2 | `Design/envir/level3/background/bg-l3-02.webp` |
+| 2280–3040 | 1 | `Design/envir/level3/background/bg-l3-01.webp` |
 
 Level 3 selects zones and blends by world Y, using 128-pixel transitions
 centered on each boundary. Each texture preserves its aspect ratio, tiles in
 both screen directions, and scrolls at 18% of camera X and Y. Level 4 uses
-`Design/envir/level4/background/background.png`, displayed at an
+`Design/envir/level4/background/background.webp`, displayed at an
 aspect-preserving 640-pixel width and tiled in both screen directions. It also
 scrolls at 18% of camera X and Y; the procedural background remains unchanged
 for other levels.
 
 ### Vertical-level midground and tile art
 
-- Level 3 uses measured frames from `Design/envir/level3/midground/l3-spritesheet.png`;
+- Level 3 uses measured frames from `Design/envir/level3/midground/l3-spritesheet.webp`;
   15 props are placed in world pixels across its four vertical zones. The
   PANT entrance-like atlas frame is reference-only; the separate end marker is
   used instead. Level 4 uses measured frames from
-  `Design/envir/level4/midground/l4-spritesheet.png` on a deterministic 12 × 12
+  `Design/envir/level4/midground/l4-spritesheet.webp` on a deterministic 12 × 12
   placement grid. Both midgrounds move at 0.55 of camera X and Y and are drawn
   behind gameplay tiles, with no fade, tint, or collision.
 - Level 3 crates, Level 4 solid blocks, both platform sheets, and both slide
@@ -148,7 +148,7 @@ for other levels.
 
 - The procedural background uses each level's theme indices for wall, ceiling,
   shelf, floor, accent, sign, holiday, cold, and variety; levels 1, 2, and 5
-  instead use `Design/envir/Level1&2&5/horistonal-neutral-base.png`.
+  instead use `Design/envir/Level1&2&5/horistonal-neutral-base.webp`.
 - The neutral image repeats at its aspect-preserving 640-pixel display width,
   with fixed vertical position and the 0.18 parallax factor.
 - Background shelf bays repeat every 170 screen/world-parallax pixels; store
@@ -162,10 +162,10 @@ for other levels.
   world-pixel placements from `src/environmentData.js`. All these placements
   add no collision and follow the camera at 100%.
 - Level 5's destructible fixtures switch to their corresponding frames in
-  `des-midground-spritesheet.png` when an overlapping tile is destroyed.
-  Mega Margit's footsteps switch floor modules to `dest-floors.png`; destroyed
+  `des-midground-spritesheet.webp` when an overlapping tile is destroyed.
+  Mega Margit's footsteps switch floor modules to `dest-floors.webp`; destroyed
   airborne blocks disappear, and falling ceiling blocks ignite and break on
-  impact using `des-debree.png`. The end wall remains intact.
+  impact using `des-debree.webp`. The end wall remains intact.
 - The fixture set has a Bakery entrance element only in theme variety 0.
 - Palette indices and hex colors are defined in `src/constants.js`; they are
   original project colors, not image textures.
@@ -188,13 +188,13 @@ image alpha is not sampled for collision.
 | Store background | `drawLevel1Background()` for levels 1, 2, and 5; `drawLevel3Background()` and `drawLevel4Background()` for levels 3/4 | Horizontal levels repeat the neutral image at an aspect-preserving 640-pixel width with 0.18 horizontal parallax; Level 3 uses four zoned textures; Level 4 tiles its factory-wall image at an aspect-preserving 640-pixel width. Both vertical backgrounds parallax at 0.18 on X/Y | No collision. Backmost |
 | Environment scenery | `drawLevel1Scenery()` for Level 1; `drawHorizontalLevelMidground()` for levels 2/5; `drawVerticalLevelMidground()` for levels 3/4 | Approved or measured frame crops; Level 3 has 15 fixed props and Level 4 uses a deterministic 12 × 12 grid. Vertical midgrounds use 0.55 camera parallax. Tile geometry draws in front | No collision; 100% camera movement for horizontal levels, 55% for vertical midgrounds |
 | Solid/crate tile (ID 1) | `drawTileSolid()`, horizontal connected-component selection, or vertical component selection | 32 × 32 destination. Levels 1/2/5 use their configured art; Level 3 uses crate frames; Level 4 uses machine, pillar, beam, service-trunk, and junction frames | Full 32 × 32 solid tile. Tile origin top-left |
-| Shared floor tile (ID 1 on last row) | `drawShopFloorTile()` in `src/environment.js` | 32 × 32 crop from the eight-module `Design/envir/floors.png` strip; Level 5 switches to the matching `dest-floors.png` module after Mega Margit walks over it | Same full-tile solid collision; only existing solid cells are rendered |
+| Shared floor tile (ID 1 on last row) | `drawShopFloorTile()` in `src/environment.js` | 32 × 32 crop from the eight-module `Design/envir/floors.webp` strip; Level 5 switches to the matching `dest-floors.webp` module after Mega Margit walks over it | Same full-tile solid collision; only existing solid cells are rendered |
 | One-way platform (ID 2) | `drawTilePlatform()` or level-specific run selection | Levels 1/2/5 and 3/4 use their own left, alternating middle, right, and standalone frames; modules are top-aligned and rendered at 32 px wide | Original one-way 32 × 32 tile collision and platform lengths are unchanged |
 | Slide left/right (IDs 5/6) | `drawTileSlide()` or vertical slide-sheet selection | Horizontal levels retain their existing drawing; vertical levels use one of three stable sprite variants with the matching upslope orientation | Existing one-tile slide collision and orientation are unchanged |
-| Spill / danger tile (ID 3) | `drawTileSpike()` with `Design/dangers-spritesheet.png` | 32 × 32 animated sprite; sheet rows select platform, floor/block, ceiling/underside, or wall mounting, with six animation frames at 8 fps | Hazard is identified by the unchanged tile cell, not image alpha. Treat the full 32 × 32 cell as the logical hazard region |
+| Spill / danger tile (ID 3) | `drawTileSpike()` with `Design/dangers-spritesheet.webp` | 32 × 32 animated sprite; sheet rows select platform, floor/block, ceiling/underside, or wall mounting, with six animation frames at 8 fps | Hazard is identified by the unchanged tile cell, not image alpha. Treat the full 32 × 32 cell as the logical hazard region |
 | Goal tile / flag (ID 4) | `drawTileFlag()` outside levels 1, 2, and 5 | Horizontal and vertical environments suppress the old flag visual and use their supplied end art instead | Goal trigger remains tied to the original tile/overlay; end art has no collision |
 | Level 4 spinner | `drawLevel4Spinner()` | Separate gear, arm, and impact-head crops; arm length and head radius follow existing prop values, and all components rotate at the existing angle | Visual only; spinner pivot and colliders are unchanged |
-| Level 5 destruction art | `drawHorizontalLevelMidground()`, `drawLevel5DestructionEffects()`, and `drawLevel5Debris()` | Damaged fixtures use matching crops from `des-midground-spritesheet.png`; broken floor uses `dest-floors.png`; material-matched fragments and impact bursts use `des-debree.png`. Broken airborne tiles disappear | Tiles are removed by existing Mega Margit gameplay logic; damaged floors retain solid collision |
+| Level 5 destruction art | `drawHorizontalLevelMidground()`, `drawLevel5DestructionEffects()`, and `drawLevel5Debris()` | Damaged fixtures use matching crops from `des-midground-spritesheet.webp`; broken floor uses `dest-floors.webp`; material-matched fragments and impact bursts use `des-debree.webp`. Broken airborne tiles disappear | Tiles are removed by existing Mega Margit gameplay logic; damaged floors retain solid collision |
 | Collectible | `drawCollectible()`; `COLLECTIBLES` | 8 × 8 pixel matrix scaled to 28.8 × 28.8, centered on its tile with sinusoidal bob (amplitude up to 4 × per-item animation speed) | Collection AABB is 22.4 × 22.4 at tile offset 4.8,4.8; visual bob does not move collision. Drawn over tiles |
 | Folköl / beer2 pickup | `drawFolkBeer()` | 8 × 8 beer-can matrix; nominal size 32 × 32 with 0.85–1.0 pulse and alpha blink; visible width is 42% of size | 32 × 32 tile AABB. Beer2 is only activated in level 5 at the configured support tile |
 | Snus ability pickup | `Level.draw()` | Dark 16 × 14 tile, pale inner panel, “S” text; bobs slightly | 32 × 32 tile AABB |
@@ -205,7 +205,7 @@ image alpha is not sampled for collision.
 | Bana 4 spinner | `Level._drawAutoSequenceProps()` | Pivot and 5-pixel arm, radius-7 pivot, rotating gray ball with outline/highlight; 96-pixel arm; ball radii 24 or 40 | Collision is a circle at the rotating ball center with radius `ballRadius`; the arm/pivot are visual only |
 | Auto-sequence zone label | `Level.draw()` | Dark translucent label, 16 px high, width `max(50, labelLength×8+12)`; 9 px monospace | Trigger is zone rectangle from tile coordinates/width/height; label is not the trigger shape |
 | Falling ceiling block | `Game._drawFallingCeilingBlocks()` | Captured rendered tile, 32 × 32; brief ±3 px shake before falling; disappears on impact as the fire and debris effects begin | Tile is removed from level data when picked up. Falling block is drawn as a visual entity; no separate player collision is rendered |
-| Tile debris | `Level.draw()` / `drawLevel5Debris()` | Material-matched rotating fragments cropped from the 8 × 8 `des-debree.png` sheet; visible for 0.85 s | No collision; fades out |
+| Tile debris | `Level.draw()` / `drawLevel5Debris()` | Material-matched rotating fragments cropped from the 8 × 8 `des-debree.webp` sheet; visible for 0.85 s | No collision; fades out |
 | Fire | `drawFireEffect()` | Animated 32 × 48 GIF rendered 34.13 × 51.2 at scale 1, centered horizontally and bottom-anchored | No collision; fire effect lasts 0.8 s |
 | Blood splash | `drawBloodSplash()` | 188 × 179 frames at 0.42× = 78.96 × 75.18, anchored near enemy center | No collision; six frames at 18 fps (about 0.333 s) |
 | Normal player | `Player.draw()` / `drawPlayer()` | Collision AABB begins 29 × 44; 192 × 256 sheet cell is drawn about 45.5 × 60.7, horizontally centered and bottom-aligned; temporary invulnerability blinks the sprite | Collision remains the player AABB; source image proportions/padding affect visual feet alignment but not physics |
@@ -217,12 +217,12 @@ image alpha is not sampled for collision.
 
 ### Player animation timing
 
-- Normal Margit uses 192 × 256 cells from `Margit-spritesheet.png`. Sheet rows:
+- Normal Margit uses 192 × 256 cells from `Margit-spritesheet.webp`. Sheet rows:
   idle Y=0, run Y=256, jump Y=512, hurt Y=768. Each row has eight 192-pixel
   frames. Normal run uses 0.075 s per frame; jump samples an airborne frame
   every 0.08 s; hurt uses 0.07 s; slide 0.075 s; double jump 0.07 s; projectile
   animation 0.05 s. Idle uses one frame.
-- Slide, double-jump, and projectile poses use `margit-2nd-sprite.png` starting
+- Slide, double-jump, and projectile poses use `margit-2nd-sprite.webp` starting
   at cell indices 0, 8, and 20 respectively.
 - Mega transformation is 16 frames × 0.2 s = 3.2 s. Idle uses eight frames at
   0.18 s per frame. Mega walk/jog/run use the footstep-timed frame sequence.
@@ -243,7 +243,7 @@ image alpha is not sampled for collision.
   translucent black full-canvas overlay and centered monospace text. Their
   labels are `PAUSED`, `YOU DIED!`, `DEPARTMENT CLEARED!`, and either
   `MARGIT KLARADE JULHANDELN!` or `GAME OVER`.
-- The title DOM overlay displays `titelkort (2).png` and the “Starta spelet”
+- The title DOM overlay displays `titelkort (2).webp` and the “Starta spelet”
   button. The 11 intro images cover-scale to canvas; they fade in, zoom by up
   to 8%, and crossfade into the next image near the end of each audio-derived
   segment. After the intro audio, the images fade away with the music over
@@ -252,11 +252,11 @@ image alpha is not sampled for collision.
   4.6 seconds and crossfades over 0.6 seconds to image 2; image 2 zooms for
   another 4.6 seconds and crossfades over 0.8 seconds to image 3. The angry
   portion selects images 2–6 by the `angry1` track timeline at 1.14×.
-- On the final exit, the canvas is black for 2 seconds, then `end.png` fades
+- On the final exit, the canvas is black for 2 seconds, then `end.webp` fades
   in over 2 seconds. The DOM dialog then overlays the full image with the
   message “Nu är det färdighandlat, blir julmust och hembränt istället!” and
   `Deaths: … · Totalpoäng: … · Speltid: mm:ss`. Its `OK` button downloads
-  `win.png` as `Win.png` and returns to the title screen.
+  `win.webp` as `Win.webp` and returns to the title screen.
 
 ## 4. Asset inventory
 
@@ -267,25 +267,25 @@ they are not image files.
 
 | Asset(s) | Project-relative path | Source dimensions / layout | Use and scaling |
 |---|---|---|---|
-| `titelkort (2).png` | `Design/titelkort (2).png` | 1536 × 1024 | Start-screen image; CSS `object-fit: contain` within the 8:5 container (nominal 600 × 400, centered) |
-| `Margit-spritesheet.png` | `Design/Margit-spritesheet.png` | 1536 × 1024; 8 columns × 4 rows, 192 × 256 cells | Normal idle/run/jump/hurt; cell cropped and scaled to player visual dimensions |
-| `Margit-run-spritesheet.png` | `Design/Margit-run-spritesheet.png` | 1152 × 768 | Loaded and dimension-validated, but not referenced by the current draw path; changing it does not change current player rendering |
-| `margit-2nd-sprite.png` | `Design/margit-2nd-sprite.png` | 1536 × 1024; 8 × 4 cells, 192 × 256 | Slide, double-jump, and projectile pose cells; same player anchor/scaling path |
-| `Enemy-walk-spritesheet.png` | `Design/Enemy-walk-spritesheet.png` | 1152 × 768; 8 × 144 px columns; row boundaries `[0,127,257,384,507,635,768]` | Ground-enemy walk; 6 row bands × 2 used columns per facing/step selection; drawn at 1.35× enemy hitbox height |
-| `Enemy-jump-spritesheet.png` | `Design/Enemy-jump-spritesheet.png` | 1152 × 768; six 192 px horizontal frame regions; renderer crops 140 × 210 from the top strip using per-frame center offsets | Jump-enemy poses; scaled to 1.5× enemy hitbox height |
-| `enemy_scared_02_01.png` … `enemy_scared_07_08.png` | `Design/scared/__Ladda ner enemy-scared-frames.zip__/frames/` | 48 standalone PNGs; each 220 × 180; six variants × eight frames | Six loaded variants (02–07); four frames for each direction; 12 fps; scaled to enemy draw height |
-| `idle_01.png` … `idle_08.png` | `Design/mega-margit/idle/` | Eight standalone 192 × 512 PNGs | Mega idle; transparent crop and bottom-center anchor; 0.18 s/frame |
-| `walk-spritesheet.png` | `Design/mega-margit/walk-spritesheet.png` | 1152 × 768; 4 × 2 cells, each 288 × 384 | Eight Mega walk frames; crop processing; display scale 0.58 |
-| `jog_01.png` … `jog_08.png` | `Design/mega-margit/jog/` | Eight standalone PNGs; normally 220 × 440; `jog_06.png` is 219 × 439 | Mega jog; white-edge removal, alpha crop, components under 200 px removed; display scale 0.8 |
-| `run_01.png` … `run_08.png` | `Design/mega-margit/run/` | Eight standalone PNGs; normally 220 × 440; `run_03.png` is 216 × 432 | Mega run; same processing and display scale as jog |
-| `throw.png` | `Design/mega-margit/throw.png` | 1024 × 1024; 14 connected poses arranged 5/4/5 across three rows | Each pose is isolated from the irregular sheet layout; white-edge removal and transparent crop; display scale 0.57; 0.07 s/frame |
-| `transform_01.png` … `transform_16.png` | `Design/mega-margit/transform/` | 16 PNGs; first 15 are 384 × 256, last is 380 × 256 | Mega transformation; fixed size validation, transparency crop; 0.2 s/frame |
-| `seq1-pic1.png` … `seq1-pic11.png` | `Design/Seq1/` | 11 PNGs, each 1536 × 1024 | Intro; cover-scaled to canvas (640 × 426.67 before crop), centered; zoom/crossfade |
-| `seq2-pic1.png` … `seq2-pic6.png` | `Design/Seq2/` | 6 PNGs, each 1536 × 1024 | Mega cutscene; same cover scaling and centered crop |
-| `end.png` | `Design/end.png` | 1536 × 1024 | Ending image; same cover scaling; fades in over 2 s after a 2 s black interval |
+| `titelkort (2).webp` | `Design/titelkort (2).webp` | 1536 × 1024 | Start-screen image; CSS `object-fit: contain` within the 8:5 container (nominal 600 × 400, centered) |
+| `Margit-spritesheet.webp` | `Design/Margit-spritesheet.webp` | 1536 × 1024; 8 columns × 4 rows, 192 × 256 cells | Normal idle/run/jump/hurt; cell cropped and scaled to player visual dimensions |
+| `Margit-run-spritesheet.webp` | `Design/Margit-run-spritesheet.webp` | 1152 × 768 | Loaded and dimension-validated, but not referenced by the current draw path; changing it does not change current player rendering |
+| `margit-2nd-sprite.webp` | `Design/margit-2nd-sprite.webp` | 1536 × 1024; 8 × 4 cells, 192 × 256 | Slide, double-jump, and projectile pose cells; same player anchor/scaling path |
+| `Enemy-walk-spritesheet.webp` | `Design/Enemy-walk-spritesheet.webp` | 1152 × 768; 8 × 144 px columns; row boundaries `[0,127,257,384,507,635,768]` | Ground-enemy walk; 6 row bands × 2 used columns per facing/step selection; drawn at 1.35× enemy hitbox height |
+| `Enemy-jump-spritesheet.webp` | `Design/Enemy-jump-spritesheet.webp` | 1152 × 768; six 192 px horizontal frame regions; renderer crops 140 × 210 from the top strip using per-frame center offsets | Jump-enemy poses; scaled to 1.5× enemy hitbox height |
+| `enemy_scared_02_01.webp` … `enemy_scared_07_08.webp` | `Design/scared/__Ladda ner enemy-scared-frames.zip__/frames/` | 48 standalone PNGs; each 220 × 180; six variants × eight frames | Six loaded variants (02–07); four frames for each direction; 12 fps; scaled to enemy draw height |
+| `idle_01.webp` … `idle_08.webp` | `Design/mega-margit/idle/` | Eight standalone 192 × 512 PNGs | Mega idle; transparent crop and bottom-center anchor; 0.18 s/frame |
+| `walk-spritesheet.webp` | `Design/mega-margit/walk-spritesheet.webp` | 1152 × 768; 4 × 2 cells, each 288 × 384 | Eight Mega walk frames; crop processing; display scale 0.58 |
+| `jog_01.webp` … `jog_08.webp` | `Design/mega-margit/jog/` | Eight standalone PNGs; normally 220 × 440; `jog_06.webp` is 219 × 439 | Mega jog; white-edge removal, alpha crop, components under 200 px removed; display scale 0.8 |
+| `run_01.webp` … `run_08.webp` | `Design/mega-margit/run/` | Eight standalone PNGs; normally 220 × 440; `run_03.webp` is 216 × 432 | Mega run; same processing and display scale as jog |
+| `throw.webp` | `Design/mega-margit/throw.webp` | 1024 × 1024; 14 connected poses arranged 5/4/5 across three rows | Each pose is isolated from the irregular sheet layout; white-edge removal and transparent crop; display scale 0.57; 0.07 s/frame |
+| `transform_01.webp` … `transform_16.webp` | `Design/mega-margit/transform/` | 16 PNGs; first 15 are 384 × 256, last is 380 × 256 | Mega transformation; fixed size validation, transparency crop; 0.2 s/frame |
+| `seq1-pic1.webp` … `seq1-pic11.webp` | `Design/Seq1/` | 11 PNGs, each 1536 × 1024 | Intro; cover-scaled to canvas (640 × 426.67 before crop), centered; zoom/crossfade |
+| `seq2-pic1.webp` … `seq2-pic6.webp` | `Design/Seq2/` | 6 PNGs, each 1536 × 1024 | Mega cutscene; same cover scaling and centered crop |
+| `end.webp` | `Design/end.webp` | 1536 × 1024 | Ending image; same cover scaling; fades in over 2 s after a 2 s black interval |
 | `Group 4 - 1.gif` | `Design/Pixel fire asset pack v1.2/Pixel fire asset pack v1.2/Pixel Fire Asset Pack Colored/fire asset yellow/Group 4 - 1/Group 4 - 1.gif` | 32 × 48; 8 frames at 100 ms each | Fire effects; drawn about 34.13 × 51.2; browser animates GIF frames |
-| `blood-splash-00.png` … `blood-splash-05.png` | `Design/blood-splash/` | 6 PNGs, each 188 × 179 | Blood-splash effect; 0.42×; six frames selected at 18 fps |
-| `win.png` | `Design/win.png` | 1536 × 1024 | Downloaded as `Win.png` from the final OK button; not rendered in the game canvas |
+| `blood-splash-00.webp` … `blood-splash-05.webp` | `Design/blood-splash/` | 6 PNGs, each 188 × 179 | Blood-splash effect; 0.42×; six frames selected at 18 fps |
+| `win.webp` | `Design/win.webp` | 1536 × 1024 | Downloaded as `Win.webp` from the final OK button; not rendered in the game canvas |
 
 All 1536 × 1024 sequence/title/end images have a 3:2 source ratio while the
 game canvas is 8:5. Canvas sequence images use “cover” scaling, so the rendered
@@ -808,10 +808,10 @@ unchanged. None of the current raster images are used as collision masks.
 
 ### A — safe visual replacement
 
-- `Design/titelkort (2).png`: CSS contains/scales the image; no gameplay
+- `Design/titelkort (2).webp`: CSS contains/scales the image; no gameplay
   geometry depends on it. Keep the 3:2 composition if the existing framing is
   desired, but its source dimensions are not loader-validated.
-- `Design/win.png`: download-only art, not rendered or collision-tested.
+- `Design/win.webp`: download-only art, not rendered or collision-tested.
 - Procedural colors, wall/floor textures, store shelves/signs, icon matrices,
   tile fill colors, checkpoint colors, HUD colors, and spinner styling can be
   visually redesigned if their drawing extents and their logical counterparts
@@ -819,9 +819,9 @@ unchanged. None of the current raster images are used as collision masks.
 
 ### B — visual replacement with dimension/layout/anchor constraints
 
-- `Margit-spritesheet.png`: keep 1536 × 1024, 192 × 256 cells, 8 columns,
+- `Margit-spritesheet.webp`: keep 1536 × 1024, 192 × 256 cells, 8 columns,
   four row meanings, and consistent foot/bottom anchor.
-- `margit-2nd-sprite.png`: keep 1536 × 1024 and its 8 × 4 cell layout,
+- `margit-2nd-sprite.webp`: keep 1536 × 1024 and its 8 × 4 cell layout,
   including the code's slide/double-jump/projectile cell offsets.
 - Enemy walk/jump sheets: keep their validated 1152 × 768 canvas dimensions,
   six ground row bands and the six jump-frame crop positions/centers.
@@ -835,7 +835,7 @@ unchanged. None of the current raster images are used as collision masks.
 - Blood frames: six 188 × 179 images in order.
 - Fire GIF: the source is expected to remain a usable animated image; current
   dimensions are 32 × 48 and its displayed anchor is bottom-center.
-- Seq1, Seq2, and `end.png`: loaders require 1536 × 1024; the 3:2 to 8:5
+- Seq1, Seq2, and `end.webp`: loaders require 1536 × 1024; the 3:2 to 8:5
   cover crop is part of the current composition.
 - Pixel-matrix icons/tiles: the renderer expects equal-row matrices and uses
   their current 8 × 8 logical shape; target sizes and anchors are fixed in
@@ -867,15 +867,15 @@ loading a separate file.
 
 ### Global / shared
 
-- [ ] Title card (`Design/titelkort (2).png`)
+- [ ] Title card (`Design/titelkort (2).webp`)
 - [ ] Themed store wall, ceiling strip, floor, parallax shelves, sale/sign
       panels, packages, seasonal accents (procedural; five palette variants)
 - [ ] World-space aisle shelving and stocked products, optional cooler/freezer,
       36-column display, Bakery entrance shape (procedural)
 - [ ] Tile set: solid crate/floor, one-way platform, left/right slide, spill
       hazard, checkout goal flag (procedural/pixel matrices)
-- [ ] Normal Margit idle/run/jump/hurt (`Margit-spritesheet.png`)
-- [ ] Normal Margit slide/double-jump/projectile (`margit-2nd-sprite.png`)
+- [ ] Normal Margit idle/run/jump/hurt (`Margit-spritesheet.webp`)
+- [ ] Normal Margit slide/double-jump/projectile (`margit-2nd-sprite.webp`)
 - [ ] Ground-enemy walk and jump-enemy spritesheets
 - [ ] Six scared-enemy variants × eight frames, left/right poses
 - [ ] Current cat treasure icons: cat food, cat gift, cat mug, catnip, cat
@@ -888,7 +888,7 @@ loading a separate file.
       throw (14 extracted cells from sheet), and cutscene (6 files in
       `Design/Seq2/`)
 - [ ] Scared/blood/fire effects; fire is the 8-frame GIF
-- [ ] Ending image (`Design/end.png`) and final win download (`Design/win.png`)
+- [ ] Ending image (`Design/end.webp`) and final win download (`Design/win.webp`)
 
 ### Level-specific variations
 
@@ -902,7 +902,7 @@ loading a separate file.
   four far-background textures remain separate from this midground.
 - **Level 4:** Bana 4 palette/sign, dedicated midground, solid, platform,
   slide, boundary, and component-based spinner art (24 px and 40 px ball
-  sizes). Its far background uses `Design/envir/level4/background/background.png`.
+  sizes). Its far background uses `Design/envir/level4/background/background.webp`.
   No enemy or collectible is configured in the current saved design.
 - **Level 5:** Christmas/check-out palette/sign, shared tiles/enemies, beer2
   pickup, Mega Margit sprites, falling tile blocks, and fire effect. No
@@ -914,8 +914,8 @@ loading a separate file.
   Margit's live debug-run path. The live red/orange trail was removed; there
   is no such rendered trail now. The saved Bana 4 `route` is empty, so the
   editor's dashed yellow route is also absent in the current design.
-- The current source loads `Margit-run-spritesheet.png`, but rendering uses
-  the run row in `Margit-spritesheet.png`; the separately named run sheet is
+- The current source loads `Margit-run-spritesheet.webp`, but rendering uses
+  the run row in `Margit-spritesheet.webp`; the separately named run sheet is
   currently unused.
 - The level renderer draws auto-sequence zone labels and props regardless of
   debug mode. Thus Bana 4's launch/boost labels and spinner graphics are

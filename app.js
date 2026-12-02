@@ -97,6 +97,7 @@ let gameMusicActive = false;
 let audioDownloadStarted = false;
 const timers = new Map();
 const pendingMediaCancels = new Set();
+const preloadedDoorResources = new Set();
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 staticAudio.volume = 0.5;
 backgroundMusic.volume = BACKGROUND_MUSIC_VOLUME;
@@ -386,10 +387,11 @@ function createDoorButton(door, index) {
   button.setAttribute("aria-label", `Door ${door.day}: ${door.title}. ${getDoorState(door.day)}.`);
 
   const image = document.createElement("img");
-  image.src = door.cover;
+  image.dataset.src = door.cover;
   image.alt = "";
   image.draggable = false;
   image.decoding = "async";
+  image.loading = "lazy";
   button.append(image);
   button.addEventListener("click", () => openDoor(door, button));
   return button;
@@ -409,6 +411,10 @@ function updateDoorStates() {
     button.dataset.state = state;
     button.hidden = state === "locked";
     button.disabled = state === "locked";
+    const image = button.querySelector("img");
+    if (state !== "locked" && !image.hasAttribute("src")) {
+      image.src = image.dataset.src;
+    }
     const door = calendarDoors.find((item) => item.day === day);
     button.setAttribute("aria-label", `Door ${day}: ${door.title}. ${state}.`);
     if (state === "opened") openedCount += 1;
@@ -620,6 +626,25 @@ function getCenteredCaseSize() {
   return { width, height: width * 1.5 };
 }
 
+function preloadDoorContent(door) {
+  if (door.contentType === "live") return;
+  const resource = new URL(door.source, document.baseURI);
+  if (resource.origin !== location.origin || preloadedDoorResources.has(resource.href)) return;
+
+  const preload = document.createElement("link");
+  preload.rel = "prefetch";
+  preload.href = resource.href;
+  preload.as = {
+    image: "image",
+    video: "video",
+    audio: "audio",
+    game: "document"
+  }[door.contentType];
+  preload.setAttribute("fetchpriority", "low");
+  document.head.append(preload);
+  preloadedDoorResources.add(resource.href);
+}
+
 // The shared case moves through zoom, hinged-front opening, and media-removal states.
 async function openDoor(door, button) {
   if (currentState !== STATES.SHELF) return;
@@ -637,6 +662,7 @@ async function openDoor(door, button) {
   lastFocusedDoor = button;
   markDoorOpened(door.day);
   updateDoorStates();
+  preloadDoorContent(door);
 
   const bounds = button.getBoundingClientRect();
   const size = getCenteredCaseSize();
@@ -646,8 +672,8 @@ async function openDoor(door, button) {
   caseAnimation.style.height = `${bounds.height}px`;
   caseBack.src = caseBack.dataset.src;
   caseCover.src = door.cover;
-  caseMedia.src = door.mediaType === "vhs" ? "assets/tapes/VHS.png" :
-    door.mediaType === "cassette" ? "assets/tapes/cassette.png" : "assets/tapes/cartridge.png";
+  caseMedia.src = door.mediaType === "vhs" ? "assets/tapes/VHS.webp" :
+    door.mediaType === "cassette" ? "assets/tapes/cassette.webp" : "assets/tapes/cartridge.webp";
   caseMedia.className = `case-media media-${door.mediaType}`;
   caseMedia.alt = `${door.mediaType} for door ${door.day}`;
   deviceTitle.textContent = door.title;
@@ -765,7 +791,7 @@ async function playStartupSound(media, path, door, description) {
 }
 
 async function playDeviceIntro(door) {
-  const imagePath = door.destinationView === "vcr" ? "assets/TV/VCR.png" : "assets/TV/NES.png";
+  const imagePath = door.destinationView === "vcr" ? "assets/TV/VCR.webp" : "assets/TV/NES.webp";
   tvStack.hidden = true;
   deviceIntroImage.src = imagePath;
   deviceIntroOverlay.hidden = false;
@@ -812,7 +838,7 @@ async function playTvStartup(door, silentStartDuration) {
 
   showStatus(`Displaying the test card for door ${door.day}…`);
   screenImage.hidden = false;
-  await waitForImage(screenImage, "assets/TV/testbild.png");
+  await waitForImage(screenImage, "assets/TV/testbild.webp");
   if (currentState !== STATES.DEVICE_LOADING) return false;
   const beepDuration = await playStartupSound(
     tvBeepAudio,

@@ -37,7 +37,7 @@ const LEVEL5_CRATE_FRAMES = {
 };
 
 export const LEVEL5_DEBRIS_SHEET = {
-  path: 'envir/Level1&2&5/level5/destruction/des-debree.png',
+  path: 'envir/Level1&2&5/level5/destruction/des-debree.webp',
   cellWidth: 192,
   cellHeight: 128,
   columns: 8,
@@ -166,64 +166,64 @@ const level5Placements = [
 export const HORIZONTAL_LEVEL_VISUALS = {
   0: {
     platforms: {
-      path: 'envir/Level1&2&5/Level1/platforms/platforms.png',
+      path: 'envir/Level1&2&5/Level1/platforms/platforms.webp',
       frames: LEVEL1_PLATFORM_FRAMES
     },
     crates: null,
     midground: null,
     start: {
-      path: 'envir/Level1&2&5/Level1/Start and end/start.png',
+      path: 'envir/Level1&2&5/Level1/Start and end/start.webp',
       width: 58
     },
     end: {
-      path: 'envir/Level1&2&5/Level1/Start and end/end.png',
+      path: 'envir/Level1&2&5/Level1/Start and end/end.webp',
       width: 84
     }
   },
   1: {
     platforms: {
-      path: 'envir/Level1&2&5/level2/platforms/platforms-l2.png',
+      path: 'envir/Level1&2&5/level2/platforms/platforms-l2.webp',
       frames: LEVEL2_PLATFORM_FRAMES
     },
     crates: {
-      path: 'envir/Level1&2&5/level2/blocks/blocks.png',
+      path: 'envir/Level1&2&5/level2/blocks/blocks.webp',
       frames: LEVEL2_CRATE_FRAMES
     },
     midground: {
-      path: 'envir/Level1&2&5/level2/midground/l2-assetsheet.png',
+      path: 'envir/Level1&2&5/level2/midground/l2-assetsheet.webp',
       assets: level2Assets,
       placements: level2Placements
     },
     start: {
-      path: 'envir/Level1&2&5/level2/start&end/start-l2.png',
+      path: 'envir/Level1&2&5/level2/start&end/start-l2.webp',
       width: 136
     },
     end: {
-      path: 'envir/Level1&2&5/level2/start&end/end-l2.png',
+      path: 'envir/Level1&2&5/level2/start&end/end-l2.webp',
       width: 108
     }
   },
   4: {
     platforms: {
-      path: 'envir/Level1&2&5/level5/platform/platform.png',
+      path: 'envir/Level1&2&5/level5/platform/platform.webp',
       frames: LEVEL5_PLATFORM_FRAMES
     },
     crates: {
-      path: 'envir/Level1&2&5/level5/blocks/blocks.png',
+      path: 'envir/Level1&2&5/level5/blocks/blocks.webp',
       frames: LEVEL5_CRATE_FRAMES
     },
     midground: {
-      path: 'envir/Level1&2&5/level5/midground/spritesheet-l5.png',
-      destructionPath: 'envir/Level1&2&5/level5/destruction/des-midground-spritesheet.png',
+      path: 'envir/Level1&2&5/level5/midground/spritesheet-l5.webp',
+      destructionPath: 'envir/Level1&2&5/level5/destruction/des-midground-spritesheet.webp',
       assets: level5Assets,
       placements: level5Placements
     },
     start: {
-      path: 'envir/Level1&2&5/level5/start&end/start.png',
+      path: 'envir/Level1&2&5/level5/start&end/start.webp',
       width: 108
     },
     end: {
-      path: 'envir/Level1&2&5/level5/start&end/end.png',
+      path: 'envir/Level1&2&5/level5/start&end/end.webp',
       fullHeight: true
     }
   }
@@ -235,28 +235,28 @@ export const LEVEL3_BACKGROUND_ZONES = [
     top: 0,
     bottom: 760,
     label: 'Bottle-return transition',
-    path: 'envir/level3/background/bg-l3-04.png'
+    path: 'envir/level3/background/bg-l3-04.webp'
   },
   {
     zone: 3,
     top: 760,
     bottom: 1520,
     label: 'Upper canned-goods area',
-    path: 'envir/level3/background/bg-l3-03.png'
+    path: 'envir/level3/background/bg-l3-03.webp'
   },
   {
     zone: 2,
     top: 1520,
     bottom: 2280,
     label: 'Middle canned-goods area',
-    path: 'envir/level3/background/bg-l3-02.png'
+    path: 'envir/level3/background/bg-l3-02.webp'
   },
   {
     zone: 1,
     top: 2280,
     bottom: 3040,
     label: 'Lower canned-goods area',
-    path: 'envir/level3/background/bg-l3-01.png'
+    path: 'envir/level3/background/bg-l3-01.webp'
   }
 ];
 
@@ -265,7 +265,7 @@ export const LEVEL3_BACKGROUND_TRANSITION_PX = 128;
 export const VERTICAL_LEVEL_VISUALS = {
   2: {
     midground: {
-      path: 'envir/level3/midground/l3-spritesheet.png',
+      path: 'envir/level3/midground/l3-spritesheet.webp',
       assets: {
         cannedTallCabinet: {
           frame: { x: 87, y: 1, width: 236, height: 263 },
@@ -384,7 +384,7 @@ export const VERTICAL_LEVEL_VISUALS = {
       ]
     },
     platforms: {
-      path: 'envir/level3/platforms/platform.png',
+      path: 'envir/level3/platforms/platform.webp',
       frames: {
         left: { x: 12, y: 429, width: 308, height: 204 },
         middleA: { x: 320, y: 429, width: 300, height: 204 },
@@ -394,7 +394,7 @@ export const VERTICAL_LEVEL_VISUALS = {
       }
     },
     crates: {
-      path: 'envir/level3/blocks/blocks.png',
+      path: 'envir/level3/blocks/blocks.webp',
       frames: {
         crate_single: { x: 24, y: 326, width: 347, height: 357 },
         crate_stack_bottom: { x: 408, y: 352, width: 346, height: 329 },
@@ -403,7 +403,7 @@ export const VERTICAL_LEVEL_VISUALS = {
       }
     },
     slides: {
-      path: 'envir/level3/blocks/slide.png',
+      path: 'envir/level3/blocks/slide.webp',
       frames: {
         upRightA: { x: 29, y: 29, width: 470, height: 461 },
         upRightB: { x: 533, y: 29, width: 471, height: 461 },
@@ -414,13 +414,13 @@ export const VERTICAL_LEVEL_VISUALS = {
       }
     },
     start: {
-      path: 'envir/level3/start&end/start.png',
+      path: 'envir/level3/start&end/start.webp',
       frame: { x: 84, y: 38, width: 1362, height: 959 },
       width: 220,
       anchor: { x: 0, y: 1 }
     },
     end: {
-      path: 'envir/level3/start&end/end.png',
+      path: 'envir/level3/start&end/end.webp',
       frame: { x: 2, y: 2, width: 641, height: 886 },
       width: 160,
       anchor: { x: 0.32, y: 1 }
@@ -428,10 +428,10 @@ export const VERTICAL_LEVEL_VISUALS = {
   },
   3: {
     background: {
-      path: 'envir/level4/background/background.png'
+      path: 'envir/level4/background/background.webp'
     },
     midground: {
-      path: 'envir/level4/midground/l4-spritesheet.png',
+      path: 'envir/level4/midground/l4-spritesheet.webp',
       assets: {
         rollerConveyor: {
           frame: { x: 8, y: 67, width: 441, height: 200 },
@@ -517,7 +517,7 @@ export const VERTICAL_LEVEL_VISUALS = {
       placementGrid: { columns: 12, rows: 12, stepX: 680, stepY: 820 }
     },
     platforms: {
-      path: 'envir/level4/platforms/platforms.png',
+      path: 'envir/level4/platforms/platforms.webp',
       frames: {
         left: { x: 6, y: 425, width: 308, height: 206 },
         middleA: { x: 330, y: 432, width: 274, height: 194 },
@@ -527,7 +527,7 @@ export const VERTICAL_LEVEL_VISUALS = {
       }
     },
     solids: {
-      path: 'envir/level4/blocks/blocks.png',
+      path: 'envir/level4/blocks/blocks.webp',
       frames: {
         machine_single: { x: 185, y: 10, width: 263, height: 254 },
         machine_stack_bottom: { x: 491, y: 10, width: 257, height: 254 },
@@ -548,7 +548,7 @@ export const VERTICAL_LEVEL_VISUALS = {
       }
     },
     slides: {
-      path: 'envir/level4/blocks/slides.png',
+      path: 'envir/level4/blocks/slides.webp',
       frames: {
         upRightA: { x: 29, y: 20, width: 448, height: 476 },
         upRightB: { x: 540, y: 20, width: 450, height: 476 },
@@ -559,7 +559,7 @@ export const VERTICAL_LEVEL_VISUALS = {
       }
     },
     spinner: {
-      path: 'envir/level4/blocks/spinner.png',
+      path: 'envir/level4/blocks/spinner.webp',
       frames: {
         centralDriveGear: {
           frame: { x: 955, y: 11, width: 474, height: 474 },
@@ -580,12 +580,12 @@ export const VERTICAL_LEVEL_VISUALS = {
       }
     },
     start: {
-      path: 'envir/level4/start&end/start.png',
+      path: 'envir/level4/start&end/start.webp',
       frame: { x: 1, y: 2, width: 359, height: 977 },
       width: 64
     },
     end: {
-      path: 'envir/level4/start&end/end.png',
+      path: 'envir/level4/start&end/end.webp',
       frame: { x: 0, y: 4, width: 358, height: 984 },
       width: 64
     }

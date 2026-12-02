@@ -505,6 +505,7 @@ function syncGameMessage() {
     const wasVisible = !gameMessageScreen.hidden;
     gameMessageScreen.hidden = true;
     gameMessageScreen.classList.remove('is-visible');
+    gameMessageOk.disabled = false;
     displayedGameMessageId = null;
     if (wasVisible) canvas.focus();
     return;
@@ -529,6 +530,7 @@ function syncGameMessage() {
       gameMessageControls.appendChild(row);
     }
   }
+  gameMessageOk.disabled = message.dismissible === false;
   if (wasHidden) {
     gameMessageScreen.classList.remove('is-visible');
     window.requestAnimationFrame(() => {

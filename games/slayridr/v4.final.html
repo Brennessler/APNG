@@ -22,15 +22,15 @@
       Sorry, this example cannot be run because your browser does not support the &lt;canvas&gt; element
     </canvas>
       <div id="start-screen" role="region" aria-label="Starta Slayridr">
-        <img id="start-art" src="Design/start.png" alt="Slayridr med jultomten i en släde på en vintrig bana"/>
+        <img id="start-art" src="Design/start.webp" alt="Slayridr med jultomten i en släde på en vintrig bana"/>
         <button id="start-button" type="button" disabled>LADDAR SPELET...</button>
         <p id="asset-loading-status" role="status">Laddar spelets resurser...</p>
       </div>
     <div id="race-intro" hidden aria-hidden="true">
-      <img id="countdown-frame" src="Design/3.png" alt="3" hidden>
+      <img id="countdown-frame" src="Design/3.webp" alt="3" hidden>
     </div>
     <div id="end-screen" hidden aria-label="Slutsekvens">
-      <video id="end-video" src="Design/end.mp4" preload="auto" playsinline hidden></video>
+      <video id="end-video" src="Design/end.mp4" preload="none" playsinline hidden></video>
       <p id="end-video-error" hidden>Slutvideon kunde inte spelas upp.</p>
     </div>
     <span id="mute"></span>
@@ -211,10 +211,10 @@
     var countdownTimeUpdate = null;
     var endSequenceStarted = false;
     var countdownImages = {
-      three: 'Design/3.png',
-      two: 'Design/2.png',
-      one: 'Design/1.png',
-      go: 'Design/GO.png'
+      three: 'Design/3.webp',
+      two: 'Design/2.webp',
+      one: 'Design/1.webp',
+      go: 'Design/GO.webp'
     };
 
     function waitForImage(image, name) {
@@ -243,9 +243,11 @@
           resolve(media);
           return;
         }
+        var timeout;
         var cleanup = function() {
-          media.removeEventListener('canplaythrough', onReady);
+          media.removeEventListener('canplay', onReady);
           media.removeEventListener('error', onError);
+          window.clearTimeout(timeout);
         };
         var onReady = function() {
           cleanup();
@@ -256,39 +258,35 @@
           var errorCode = media.error ? media.error.code : 'unknown';
           reject(new Error('Could not load media ' + name + ' (error ' + errorCode + ').'));
         };
-        media.addEventListener('canplaythrough', onReady);
+        media.addEventListener('canplay', onReady);
         media.addEventListener('error', onError);
+        timeout = window.setTimeout(function() {
+          cleanup();
+          reject(new Error('Loading ' + name + ' timed out.'));
+        }, 15000);
         media.load();
       });
     }
 
-    function preloadMedia(name) {
-      var media = new Audio();
-      media.preload = 'auto';
-      media.src = name;
-      return waitForMedia(media, name);
-    }
-
     function loadAdditionalAssets() {
       var assets = [
-        waitForImage(Dom.get('start-art'), 'Design/start.png'),
-        preloadImage('Design/3.png'),
-        preloadImage('Design/2.png'),
-        preloadImage('Design/1.png'),
-        preloadImage('Design/GO.png'),
-        preloadImage('images/mute.png'),
-        waitForMedia(Dom.get('end-video'), 'Design/end.mp4')
+        waitForImage(Dom.get('start-art'), 'Design/start.webp'),
+        preloadImage('Design/3.webp'),
+        preloadImage('Design/2.webp'),
+        preloadImage('Design/1.webp'),
+        preloadImage('Design/GO.webp'),
+        preloadImage('images/mute.webp')
       ];
-      for (var soundName in gameSounds)
-        assets.push(waitForMedia(gameSounds[soundName], 'sounds/' + gameSounds[soundName].audioTuningKey + '.mp3'));
-      assets.push(preloadMedia('music/undertale.mp3'));
-      assets.push(preloadMedia('music/tetris.mp3'));
+      ['start', 'countdown', 'go'].forEach(function(soundName) {
+        var sound = gameSounds[soundName];
+        assets.push(waitForMedia(sound, 'sounds/' + sound.audioTuningKey + '.mp3'));
+      });
       return Promise.all(assets);
     }
 
     function createGameSound(name, loop) {
       var sound = new Audio('sounds/' + name + '.mp3');
-      sound.preload = 'auto';
+      sound.preload = 'none';
       sound.loop = loop;
       sound.audioTuningKey = name;
       sound.volume = loop ? 0 : audioTuningSettings.volumes[name];
@@ -370,8 +368,11 @@
       Dom.get('audio-tuning').hidden = true;
       Dom.get('audio-tuning-toggle').hidden = true;
       Dom.get('end-screen').hidden = false;
+      var endingVideo = Dom.get('end-video');
+      endingVideo.preload = 'auto';
+      endingVideo.load();
       window.setTimeout(function() {
-        var video = Dom.get('end-video');
+        var video = endingVideo;
         video.hidden = false;
         var playback = video.play();
         if (playback && playback.catch) {

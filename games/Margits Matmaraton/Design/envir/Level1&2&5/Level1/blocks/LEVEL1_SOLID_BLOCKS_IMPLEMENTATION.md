@@ -10,22 +10,22 @@ The visual tile is selected from the existing solid block and its neighboring so
 
 | File | Use |
 |---|---|
-| `crate_single.png` | Isolated solid block directly above the floor, with no solid block above, left, or right. |
-| `crate_stack_bottom.png` | Bottom of a vertical crate stack. Solid block above, no crate-stack block below. |
-| `crate_stack_middle.png` | Middle of a vertical crate stack. Solid blocks above and below. |
-| `crate_stack_top.png` | Top of a vertical crate stack. Solid block below, no solid block above. |
-| `pillar_bottom.png` | Bottom of a tall floor-supported pillar. |
-| `pillar_middle.png` | Repeating middle tile of a tall pillar. |
-| `pillar_top.png` | Top of a tall floor-supported pillar. |
-| `solid_fallback.png` | Safe fallback for solid configurations not covered by another rule. |
-| `vent_ceiling_mount.png` | First tile of a vertical structure attached to the ceiling. |
-| `vent_middle.png` | Repeating middle tile of a ceiling-hanging ventilation structure. |
-| `vent_bottom.png` | Bottom terminal tile of a ceiling-hanging ventilation structure. |
-| `junction_right_down.png` | Full solid junction connecting visually to the right and downward. |
-| `beam_left.png` | Closed left end of a horizontal solid beam. |
-| `beam_middle.png` | Repeating middle tile of a horizontal solid beam. |
-| `beam_right.png` | Closed right end of a horizontal solid beam. |
-| `junction_left_down.png` | Full solid junction connecting visually to the left and downward. |
+| `crate_single.webp` | Isolated solid block directly above the floor, with no solid block above, left, or right. |
+| `crate_stack_bottom.webp` | Bottom of a vertical crate stack. Solid block above, no crate-stack block below. |
+| `crate_stack_middle.webp` | Middle of a vertical crate stack. Solid blocks above and below. |
+| `crate_stack_top.webp` | Top of a vertical crate stack. Solid block below, no solid block above. |
+| `pillar_bottom.webp` | Bottom of a tall floor-supported pillar. |
+| `pillar_middle.webp` | Repeating middle tile of a tall pillar. |
+| `pillar_top.webp` | Top of a tall floor-supported pillar. |
+| `solid_fallback.webp` | Safe fallback for solid configurations not covered by another rule. |
+| `vent_ceiling_mount.webp` | First tile of a vertical structure attached to the ceiling. |
+| `vent_middle.webp` | Repeating middle tile of a ceiling-hanging ventilation structure. |
+| `vent_bottom.webp` | Bottom terminal tile of a ceiling-hanging ventilation structure. |
+| `junction_right_down.webp` | Full solid junction connecting visually to the right and downward. |
+| `beam_left.webp` | Closed left end of a horizontal solid beam. |
+| `beam_middle.webp` | Repeating middle tile of a horizontal solid beam. |
+| `beam_right.webp` | Closed right end of a horizontal solid beam. |
+| `junction_left_down.webp` | Full solid junction connecting visually to the left and downward. |
 
 ## Global floor rule
 
@@ -71,7 +71,7 @@ Any solid tile on the lowest playable row uses the global floor asset.
 
 Use crates only for compact formations resting immediately on the floor:
 
-- isolated one-tile object: `crate_single.png`;
+- isolated one-tile object: `crate_single.webp`;
 - vertical stack height 2-3 tiles: bottom/middle/top crate assets;
 - avoid crates for very tall columns, ceiling attachments, long beams, or structural L-shapes.
 
@@ -91,9 +91,9 @@ For wider compact crate piles, use the same vertical stack logic per column, but
 For a narrow vertical component attached to the ceiling/top boundary:
 
 ```text
-first/top tile    -> vent_ceiling_mount.png
-interior tiles    -> vent_middle.png
-last/bottom tile  -> vent_bottom.png
+first/top tile    -> vent_ceiling_mount.webp
+interior tiles    -> vent_middle.webp
+last/bottom tile  -> vent_bottom.webp
 ```
 
 Do not render hanging structures as crates.
@@ -103,9 +103,9 @@ Do not render hanging structures as crates.
 For a narrow vertical component resting on the floor and taller than three tiles:
 
 ```text
-lowest visible non-floor tile -> pillar_bottom.png
-interior tiles                -> pillar_middle.png
-highest tile                  -> pillar_top.png
+lowest visible non-floor tile -> pillar_bottom.webp
+interior tiles                -> pillar_middle.webp
+highest tile                  -> pillar_top.webp
 ```
 
 ### 5. Horizontal beams
@@ -113,23 +113,23 @@ highest tile                  -> pillar_top.png
 For a horizontal run of three or more solid tiles above the floor:
 
 ```text
-left end       -> beam_left.png
-middle tiles   -> beam_middle.png
-right end      -> beam_right.png
+left end       -> beam_left.webp
+middle tiles   -> beam_middle.webp
+right end      -> beam_right.webp
 ```
 
 If the run turns downward at an end, use the matching junction instead of the normal beam end:
 
 ```text
-beam continues right and turns down -> junction_right_down.png
-beam continues left and turns down  -> junction_left_down.png
+beam continues right and turns down -> junction_right_down.webp
+beam continues left and turns down  -> junction_left_down.webp
 ```
 
 The junction sprites are still full square solid tiles. Never change collision to an L-shaped mask.
 
 ### 6. Fallback
 
-Use `solid_fallback.png` when a tile cannot be classified safely. Rendering a fallback panel is preferable to changing geometry or leaving a black debug block visible.
+Use `solid_fallback.webp` when a tile cannot be classified safely. Rendering a fallback panel is preferable to changing geometry or leaving a black debug block visible.
 
 ## Joining and sizing
 

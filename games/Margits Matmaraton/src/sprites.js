@@ -110,6 +110,7 @@ const MEGA_THROW_DISPLAY_SCALE = 0.57;
 const MEGA_SEQUENCE_IMAGES = [];
 const INTRO_SEQUENCE_IMAGES = [];
 const BLOOD_SPLASH_FRAMES = [];
+let introSequenceLoadPromise = null;
 let END_IMAGE = null;
 let FIRE_IMAGE = null;
 let DANGER_SHEET_IMAGE = null;
@@ -165,7 +166,7 @@ function loadSheet(image, filename, width = 1152, height = 768) {
 
 function loadEnemyScaredFrame(variant, frame) {
   const filename = `enemy_scared_${String(variant).padStart(2, '0')}_` +
-    `${String(frame).padStart(2, '0')}.png`;
+    `${String(frame).padStart(2, '0')}.webp`;
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => {
@@ -238,7 +239,7 @@ function loadDesignImage(filename, width = null, height = null) {
 
 export function loadDangerSprites() {
   if (dangerSpriteLoadPromise) return dangerSpriteLoadPromise;
-  dangerSpriteLoadPromise = loadDesignImage('dangers-spritesheet.png',
+  dangerSpriteLoadPromise = loadDesignImage('dangers-spritesheet.webp',
     DANGER_SHEET.frameWidth * DANGER_SHEET.columns,
     DANGER_SHEET.frameHeight * DANGER_SHEET.rows)
     .then(image => {
@@ -263,7 +264,7 @@ function loadBloodSplashFrame(index) {
     };
     image.onerror = () => reject(new Error(`Could not load blood splash frame ${index}.`));
     image.src = new URL(
-      `../Design/blood-splash/blood-splash-${String(index).padStart(2, '0')}.png`,
+      `../Design/blood-splash/blood-splash-${String(index).padStart(2, '0')}.webp`,
       import.meta.url
     ).href;
   });
@@ -525,31 +526,42 @@ function createMegaThrowFrames(image) {
     });
 }
 
+export function loadIntroSequenceImages() {
+  if (introSequenceLoadPromise) return introSequenceLoadPromise;
+  introSequenceLoadPromise = Promise.all(Array.from({ length: 11 }, (_, index) =>
+    loadDesignImage(`Seq1/seq1-pic${index + 1}.webp`, 1536, 1024)
+  )).then(images => {
+    INTRO_SEQUENCE_IMAGES.splice(0, INTRO_SEQUENCE_IMAGES.length, ...images);
+  }).catch(error => {
+    introSequenceLoadPromise = null;
+    throw error;
+  });
+  return introSequenceLoadPromise;
+}
+
 export function loadCharacterSprites() {
   return Promise.all([
-    loadSheet(margitSheet, 'Margit-spritesheet.png', 1536, 1024),
-    loadSheet(margitRunSheet, 'Margit-run-spritesheet.png'),
-    loadSheet(margitSpecialSheet, 'margit-2nd-sprite.png', 1536, 1024),
-    loadSheet(enemyWalkSheet, 'Enemy-walk-spritesheet.png'),
-    loadSheet(enemyJumpSheet, 'Enemy-jump-spritesheet.png'),
+    loadSheet(margitSheet, 'Margit-spritesheet.webp', 1536, 1024),
+    loadSheet(margitRunSheet, 'Margit-run-spritesheet.webp'),
+    loadSheet(margitSpecialSheet, 'margit-2nd-sprite.webp', 1536, 1024),
+    loadSheet(enemyWalkSheet, 'Enemy-walk-spritesheet.webp'),
+    loadSheet(enemyJumpSheet, 'Enemy-jump-spritesheet.webp'),
     Promise.all(Array.from({ length: 8 }, (_, index) =>
-      loadMonsterFrame(`idle/idle_${String(index + 1).padStart(2, '0')}.png`, 192, 512))),
-    loadMonsterFrame('walk-spritesheet.png',
+      loadMonsterFrame(`idle/idle_${String(index + 1).padStart(2, '0')}.webp`, 192, 512))),
+    loadMonsterFrame('walk-spritesheet.webp',
       MEGA_WALK_SHEET.columns * MEGA_WALK_SHEET.frameWidth,
       MEGA_WALK_SHEET.rows * MEGA_WALK_SHEET.frameHeight),
     Promise.all(Array.from({ length: 8 }, (_, index) =>
-      loadMonsterFrame(`jog/jog_${String(index + 1).padStart(2, '0')}.png`))),
+      loadMonsterFrame(`jog/jog_${String(index + 1).padStart(2, '0')}.webp`))),
     Promise.all(Array.from({ length: 8 }, (_, index) =>
-      loadMonsterFrame(`run/run_${String(index + 1).padStart(2, '0')}.png`))),
-    loadMonsterFrame('throw.png', MEGA_THROW_SHEET.width, MEGA_THROW_SHEET.height),
+      loadMonsterFrame(`run/run_${String(index + 1).padStart(2, '0')}.webp`))),
+    loadMonsterFrame('throw.webp', MEGA_THROW_SHEET.width, MEGA_THROW_SHEET.height),
     Promise.all(Array.from({ length: 16 }, (_, index) =>
-      loadMonsterFrame(`transform/transform_${String(index + 1).padStart(2, '0')}.png`,
+      loadMonsterFrame(`transform/transform_${String(index + 1).padStart(2, '0')}.webp`,
         index === 15 ? 380 : 384, 256))),
     Promise.all(Array.from({ length: 6 }, (_, index) =>
-      loadDesignImage(`Seq2/seq2-pic${index + 1}.png`, 1536, 1024))),
-    Promise.all(Array.from({ length: 11 }, (_, index) =>
-      loadDesignImage(`Seq1/seq1-pic${index + 1}.png`, 1536, 1024))),
-    loadDesignImage('end.png', 1536, 1024),
+      loadDesignImage(`Seq2/seq2-pic${index + 1}.webp`, 1536, 1024))),
+    loadDesignImage('end.webp', 1536, 1024),
     loadDesignImage(
       'Pixel fire asset pack v1.2/Pixel fire asset pack v1.2/Pixel Fire Asset Pack Colored/' +
       'fire asset yellow/Group 4 - 1/Group 4 - 1.gif'
@@ -557,17 +569,17 @@ export function loadCharacterSprites() {
     loadEnemyScaredFrames(),
     ...Array.from({ length: 6 }, (_, index) => loadBloodSplashFrame(index)),
     loadDangerSprites(),
-    loadDesignImage('collectables.png', 1536, 1024),
-    loadDesignImage('beer.png'),
-    loadDesignImage('cigg.png')
+    loadDesignImage('collectables.webp', 1536, 1024),
+    loadDesignImage('beer.webp'),
+    loadDesignImage('cigg.webp')
   ]).then((loaded) => {
     MEGA_IDLE_FRAMES.splice(0, MEGA_IDLE_FRAMES.length,
       ...loaded[5].map((image, index) =>
-        createMonsterFrame(image, `idle_${String(index + 1).padStart(2, '0')}.png`)));
+        createMonsterFrame(image, `idle_${String(index + 1).padStart(2, '0')}.webp`)));
     MEGA_WALK_FRAMES.splice(0, MEGA_WALK_FRAMES.length,
       ...Array.from({ length: MEGA_WALK_SHEET.columns * MEGA_WALK_SHEET.rows },
         (_, index) => createMonsterFrame(loaded[6],
-          `walk_${String(index + 1).padStart(2, '0')}.png`, {
+          `walk_${String(index + 1).padStart(2, '0')}.webp`, {
             x: (index % MEGA_WALK_SHEET.columns) * MEGA_WALK_SHEET.frameWidth,
             y: Math.floor(index / MEGA_WALK_SHEET.columns) * MEGA_WALK_SHEET.frameHeight,
             width: MEGA_WALK_SHEET.frameWidth,
@@ -575,26 +587,25 @@ export function loadCharacterSprites() {
           }, MEGA_WALK_DISPLAY_SCALE)));
     MEGA_JOG_FRAMES.splice(0, MEGA_JOG_FRAMES.length,
       ...loaded[7].map((image, index) =>
-        createMonsterFrame(image, `jog_${String(index + 1).padStart(2, '0')}.png`,
+        createMonsterFrame(image, `jog_${String(index + 1).padStart(2, '0')}.webp`,
           null, MEGA_JOG_RUN_DISPLAY_SCALE, false, MEGA_GAIT_MIN_COMPONENT_AREA)));
     MEGA_RUN_FRAMES.splice(0, MEGA_RUN_FRAMES.length,
       ...loaded[8].map((image, index) =>
-        createMonsterFrame(image, `run_${String(index + 1).padStart(2, '0')}.png`,
+        createMonsterFrame(image, `run_${String(index + 1).padStart(2, '0')}.webp`,
           null, MEGA_JOG_RUN_DISPLAY_SCALE, false, MEGA_GAIT_MIN_COMPONENT_AREA)));
     MEGA_THROW_FRAMES.splice(0, MEGA_THROW_FRAMES.length,
       ...createMegaThrowFrames(loaded[9]));
     MEGA_TRANSFORM_FRAMES.splice(0, MEGA_TRANSFORM_FRAMES.length,
       ...loaded[10].map((image, index) =>
-        createMonsterFrame(image, `transform_${String(index + 1).padStart(2, '0')}.png`)));
+        createMonsterFrame(image, `transform_${String(index + 1).padStart(2, '0')}.webp`)));
     MEGA_SEQUENCE_IMAGES.splice(0, MEGA_SEQUENCE_IMAGES.length, ...loaded[11]);
-    INTRO_SEQUENCE_IMAGES.splice(0, INTRO_SEQUENCE_IMAGES.length, ...loaded[12]);
-    END_IMAGE = loaded[13];
-    FIRE_IMAGE = loaded[14];
-    ENEMY_SCARED_FRAMES.splice(0, ENEMY_SCARED_FRAMES.length, ...loaded[15]);
-    BLOOD_SPLASH_FRAMES.splice(0, BLOOD_SPLASH_FRAMES.length, ...loaded.slice(16, 22));
-    COLLECTIBLE_SHEET_IMAGE = loaded[23];
-    BEER_POWERUP_IMAGE = loaded[24];
-    CIGARETTE_PICKUP_IMAGE = loaded[25];
+    END_IMAGE = loaded[12];
+    FIRE_IMAGE = loaded[13];
+    ENEMY_SCARED_FRAMES.splice(0, ENEMY_SCARED_FRAMES.length, ...loaded[14]);
+    BLOOD_SPLASH_FRAMES.splice(0, BLOOD_SPLASH_FRAMES.length, ...loaded.slice(15, 21));
+    COLLECTIBLE_SHEET_IMAGE = loaded[22];
+    BEER_POWERUP_IMAGE = loaded[23];
+    CIGARETTE_PICKUP_IMAGE = loaded[24];
   });
 }
 

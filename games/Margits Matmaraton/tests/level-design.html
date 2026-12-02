@@ -22,7 +22,8 @@ import {
 } from '../src/environment.js';
 import {
   COLLECTIBLES, drawBloodSplash, drawCollectible, drawEndImage, drawFireEffect,
-  drawIntroSequenceImage, drawPlayer, loadCharacterSprites, megaTransformGrowth
+  drawIntroSequenceImage, drawPlayer, loadCharacterSprites, loadIntroSequenceImages,
+  megaTransformGrowth
 } from '../src/sprites.js';
 
 const assert = (condition, message) => {
@@ -143,6 +144,7 @@ const jumpTo = (game, target, row, doubleJump) => {
 try {
   if (!isMuted()) toggleMute();
   await loadCharacterSprites();
+  await loadIntroSequenceImages();
   const collectibleCanvas = document.createElement('canvas');
   collectibleCanvas.width = 6 * 40;
   collectibleCanvas.height = 40;
@@ -291,8 +293,12 @@ try {
       resumedGame._timeLeft === 117 && resumedGame._level.gems[0].collected,
     'Saved checkpoint progress should restore the level, collected items, score, deaths, and time.');
     resumedGame.start();
+    assert(resumedGame._state === 'title' && resumedGame._introSequence === null &&
+      resumedGame.gameMessage?.id === 'controls',
+    'Resuming a saved game should skip the intro and show the controls.');
+    resumedGame.dismissGameMessage();
     assert(resumedGame._state === 'playing' && resumedGame._introSequence === null,
-      'Resuming a saved game should skip the intro.');
+      'Dismissing the controls should resume saved gameplay without the intro.');
     stopMusic();
   } finally {
     if (previousProgress === null) localStorage.removeItem(progressStorageKey);
@@ -369,7 +375,7 @@ try {
     }
     if (i === 3) {
       const source = level4Design.levels[0];
-      assertDesignInstalled(source, level, name);
+      assertDesignInstalled({ ...source, name: level.name }, level, name);
       assert(level.columns === 260 && level.rows === 320 && level.timeLimit === 60 &&
         level.autoSequence.enabled && level.autoSequence.autopilot === true &&
         level.autoSequence.autoRun === true &&
@@ -482,14 +488,16 @@ try {
       });
       assert(otherLevelSpinner.getSpinnerColliders().length === 0,
         'Spinner physics must not be enabled on levels other than level 4.');
-      const otherLevelEditor = new Game(document.createElement('canvas').getContext('2d'));
+      const otherLevelEditor = new Game(document.createElement('canvas').getContext('2d'),
+        { debugLevel: true });
       otherLevelEditor._levelData = LEVEL_DATA;
       otherLevelEditor._startLevel(0);
       let editorRejected = false;
       try { otherLevelEditor.setDebugEditorEnabled(true); } catch { editorRejected = true; }
       assert(editorRejected, 'The live editor must reject levels other than level 4.');
 
-      const editorGame = new Game(document.createElement('canvas').getContext('2d'));
+      const editorGame = new Game(document.createElement('canvas').getContext('2d'),
+        { debugLevel: true });
       editorGame._levelData = LEVEL_DATA;
       editorGame._startLevel(3);
       editorGame.setDebugEditorEnabled(true);
@@ -518,7 +526,8 @@ try {
         routeDraw.moves[0][1] === routeForDrawing[0].y * 32 + 16 &&
         routeDraw.arcs === 2,
         'The editor should draw the saved route in map coordinates with start/end markers.');
-      const slideEditor = new Game(document.createElement('canvas').getContext('2d'));
+      const slideEditor = new Game(document.createElement('canvas').getContext('2d'),
+        { debugLevel: true });
       slideEditor._levelData = LEVEL_DATA;
       slideEditor._startLevel(3);
       slideEditor.setDebugEditorEnabled(true);
@@ -535,7 +544,8 @@ try {
         slideEditor._level.tiles[100][81] === 0 &&
         slideEditor._level.tiles[100][80] === TILE_SLIDE_LEFT,
         'Undo must remove the most recently placed slide block.');
-      const timingGame = new Game(document.createElement('canvas').getContext('2d'));
+      const timingGame = new Game(document.createElement('canvas').getContext('2d'),
+        { debugLevel: true });
       timingGame._levelData = LEVEL_DATA;
       timingGame._startLevel(3);
       timingGame.setDebugEditorEnabled(true);
@@ -630,7 +640,8 @@ try {
       clearFrame();
       assert(!throwGame._cigarette,
         'Cigarette throwing must also be disabled during a launch.');
-      const defaultLaunchGame = new Game(document.createElement('canvas').getContext('2d'));
+      const defaultLaunchGame = new Game(document.createElement('canvas').getContext('2d'),
+        { debugLevel: true });
       defaultLaunchGame._levelData = LEVEL_DATA;
       defaultLaunchGame._startLevel(3);
       defaultLaunchGame.setDebugEditorEnabled(true);
@@ -697,7 +708,7 @@ try {
     }
     if (i === 4) {
       const source = level5Design.levels[0];
-      assertDesignInstalled(source, level, name);
+      assertDesignInstalled({ ...source, name: level.name }, level, name);
       assert(source.baselineChecksum === designChecksum(source),
         `${name}: Bana 5 baseline checksum should match its map and pickups`);
       assert(level.columns === 160 && level.rows === 12 && level.timeLimit === 640 &&
@@ -770,13 +781,13 @@ try {
       assert(scaredGround._scared && scaredGround._speed === baselineGroundSpeed * 1.5 &&
         scaredJump._scared && scaredJump._jumpInterval < baselineJumpInterval &&
         scaredFrameDraws.length === 2 &&
-        scaredFrameDraws[0].src.endsWith('/enemy_scared_03_05.png') &&
-        scaredFrameDraws[1].src.endsWith('/enemy_scared_04_05.png'),
+        scaredFrameDraws[0].src.endsWith('/enemy_scared_03_05.webp') &&
+        scaredFrameDraws[1].src.endsWith('/enemy_scared_04_05.webp'),
         `${name}: landing should use the matching scared frames and faster movement`);
       scaredGround._scaredAnimationTime = 0.25;
       scaredGround.vx = -Math.abs(scaredGround.vx);
       scaredGround.draw(scaredContext);
-      assert(scaredFrameDraws[2].src.endsWith('/enemy_scared_03_04.png'),
+      assert(scaredFrameDraws[2].src.endsWith('/enemy_scared_03_04.webp'),
         `${name}: scared animation should use its reverse-facing frames`);
       scaredGround.scare();
       assert(scaredGround._speed === baselineGroundSpeed * 1.5,
@@ -794,7 +805,7 @@ try {
       drawBloodSplash({ drawImage: image => bloodDraws.push(image) }, 100, 100, 1 / 3);
       assert(bloodGame._bloodEffects.length === 1 &&
         bloodDrawCount === 1 && bloodDraws.length === bloodDrawCount &&
-        bloodDraws[0].src.endsWith('/Design/blood-splash/blood-splash-02.png'),
+        bloodDraws[0].src.endsWith('/Design/blood-splash/blood-splash-02.webp'),
         `${name}: Mega-Margit kills should play and expire the blood splash animation`);
 
       const wallTiles = Array.from({ length: 12 }, () => Array(10).fill(0));
@@ -1178,6 +1189,9 @@ try {
         const introGame = new Game(spriteCanvas.getContext('2d'), { debugLevel: false });
         introGame._state = 'title';
         introGame.start();
+        assert(introGame._gameMessage?.id === 'intro-loading',
+          `${name}: the intro should show a loading message while its images are prepared`);
+        await Promise.resolve();
         const winterTrack = fakeTracks[fakeTracks.length - 2];
         const introTrack = fakeTracks[fakeTracks.length - 1];
         assert(introGame._state === 'intro' && introTrack.src.endsWith('/Design/intro.mp3') &&
@@ -1199,8 +1213,12 @@ try {
         assert(introGame._introSequence.phase === 'black',
           `${name}: the intro should reach its final black frame at the reference cut`);
         introGame._updateIntroSequence(2);
-        assert(introGame._state === 'playing' && introGame._introSequence === null,
-          `${name}: gameplay should begin after the intro's black transition`);
+        assert(introGame._state === 'title' && introGame._introSequence === null &&
+          introGame._gameMessage?.id === 'controls',
+          `${name}: the intro should show controls after its black transition`);
+        introGame.dismissGameMessage();
+        assert(introGame._state === 'playing',
+          `${name}: gameplay should begin after the controls are dismissed`);
 
         const renderedIntroFrame = elapsed => {
           const drawnImages = [];
@@ -1219,11 +1237,11 @@ try {
           return drawnImages[0] ?? null;
         };
         assert(renderedIntroFrame(13.49) === null &&
-          renderedIntroFrame(13.5)?.endsWith('seq1-pic1.png') &&
-          renderedIntroFrame(30.6)?.endsWith('seq1-pic4.png') &&
-          renderedIntroFrame(49.1)?.endsWith('seq1-pic9.png') &&
-          renderedIntroFrame(51.6)?.endsWith('seq1-pic8.png') &&
-          renderedIntroFrame(61.1)?.endsWith('seq1-pic11.png'),
+          renderedIntroFrame(13.5)?.endsWith('seq1-pic1.webp') &&
+          renderedIntroFrame(30.6)?.endsWith('seq1-pic4.webp') &&
+          renderedIntroFrame(49.1)?.endsWith('seq1-pic9.webp') &&
+          renderedIntroFrame(51.6)?.endsWith('seq1-pic8.webp') &&
+          renderedIntroFrame(61.1)?.endsWith('seq1-pic11.webp'),
           `${name}: intro stills should follow the reference's black lead-in and cut order`);
 
         const endingGame = new Game(spriteCanvas.getContext('2d'), { debugLevel: false });
@@ -1248,7 +1266,7 @@ try {
         assert(endingGame._endSequence.phase === 'fade' &&
           Math.abs(endingGame._endSequence.fadeElapsed - 0.01) < 0.001 &&
           !crashTrack.paused && !panicTrack.paused,
-          `${name}: end.png should begin fading exactly two seconds after the tracks start`);
+          `${name}: end.webp should begin fading exactly two seconds after the tracks start`);
         endingGame._updateEndSequence(2);
         assert(endingGame.showEndDialog && endingGame.endingStats.deaths === 3 &&
           endingGame.endingStats.score === 750 &&
@@ -1260,7 +1278,9 @@ try {
         drawEndImage({ save() {}, restore() {}, drawImage() { endDraws++; } });
         assert(introDraws === 1 && endDraws === 1,
           `${name}: intro and ending images should be drawable once their assets load`);
+        endingGame.advanceEndingMessage();
         endingGame.returnToTitle();
+        endingGame._updateEndSequence(0.8);
         assert(endingGame._state === 'title' && endingGame._levelIndex === 0 &&
           endingGame.endingStats.deaths === 0,
           `${name}: confirming the ending should reset the run and return to the title`);

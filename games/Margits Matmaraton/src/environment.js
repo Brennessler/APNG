@@ -33,8 +33,8 @@ const ENVIRONMENT_DEBUG = typeof window !== 'undefined' &&
   new URLSearchParams(window.location.search).has('environmentDebug');
 
 const ASSET_PATHS = {
-  background: 'envir/Level1&2&5/horistonal-neutral-base.png',
-  floor: 'envir/floors.png'
+  background: 'envir/Level1&2&5/horistonal-neutral-base.webp',
+  floor: 'envir/floors.webp'
 };
 for (const [levelIndex, config] of Object.entries(HORIZONTAL_LEVEL_VISUALS)) {
   ASSET_PATHS[`platforms:${levelIndex}`] = config.platforms.path;
@@ -60,11 +60,11 @@ for (const [levelIndex, config] of Object.entries(VERTICAL_LEVEL_VISUALS)) {
   }
 }
 ASSET_PATHS['floor-destruction:5'] =
-  'envir/Level1&2&5/level5/destruction/dest-floors.png';
+  'envir/Level1&2&5/level5/destruction/dest-floors.webp';
 ASSET_PATHS['debris:5'] = LEVEL5_DEBRIS_SHEET.path;
 for (const name of SOLID_ASSET_NAMES) {
   ASSET_PATHS[`solid:${name}`] =
-    `envir/Level1&2&5/Level1/blocks/assets/${name}.png`;
+    `envir/Level1&2&5/Level1/blocks/assets/${name}.webp`;
 }
 
 const images = new Map();
