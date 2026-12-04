@@ -42,6 +42,7 @@ const caseBack = document.querySelector(".case-back");
 const caseFront = document.querySelector("#case-front");
 const caseCover = document.querySelector("#case-cover");
 const caseMedia = document.querySelector("#case-media");
+const livePresentationLink = document.querySelector("#live-presentation-link");
 const deviceView = document.querySelector("#device-view");
 const deviceTitle = document.querySelector("#device-title");
 const tvStack = document.querySelector("#tv-stack");
@@ -586,6 +587,7 @@ function clearPlayback() {
     screenLive.remove();
     screenLive = null;
   }
+  livePresentationLink.hidden = true;
   gameLoading.hidden = true;
   gameError.hidden = true;
   gameError.textContent = "";
@@ -926,6 +928,7 @@ async function playGame(door) {
 }
 
 function playLiveVideo(door) {
+  livePresentationLink.hidden = door.day !== 6;
   const frame = document.createElement("iframe");
   frame.className = "screen-live";
   frame.title = `YouTube livestream for door ${door.day}`;

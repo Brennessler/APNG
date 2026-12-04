@@ -457,6 +457,33 @@ button {
   font-weight: 700;
 }
 
+.live-presentation-link {
+  position: absolute;
+  z-index: 4;
+  bottom: 3%;
+  left: 50%;
+  padding: 11px 20px;
+  border: 2px solid var(--cream);
+  border-radius: 999px;
+  color: #0d0b0a;
+  background: var(--gold);
+  box-shadow: 0 0 0 4px rgba(240, 204, 125, .38), 0 8px 22px rgba(0, 0, 0, .55);
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  text-decoration: none;
+}
+
+.live-presentation-link:hover {
+  background: var(--cream);
+  box-shadow: 0 0 0 5px rgba(240, 204, 125, .5), 0 10px 26px rgba(0, 0, 0, .65);
+}
+
+.live-presentation-link:focus-visible {
+  outline: 3px solid #fff0b8;
+  outline-offset: 4px;
+}
+
 .experience-status {
   position: absolute;
   z-index: 5;
@@ -581,6 +608,7 @@ button {
 }
 
 .tv-stack {
+  position: relative;
   display: flex;
   width: min(96vw, calc((100dvh - 150px) * 1.8), 1464px);
   flex-direction: column;
