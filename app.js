@@ -931,11 +931,20 @@ function playLiveVideo(door) {
   livePresentationLink.hidden = door.day !== 6;
   const frame = document.createElement("iframe");
   frame.className = "screen-live";
-  frame.title = `YouTube livestream for door ${door.day}`;
+  frame.title = `Livestream for door ${door.day}`;
   frame.allow = "autoplay; encrypted-media; picture-in-picture";
   frame.allowFullscreen = true;
   frame.referrerPolicy = "strict-origin-when-cross-origin";
-  frame.src = `https://www.youtube.com/embed/${encodeURIComponent(door.videoId)}?autoplay=1&mute=1&controls=0&playsinline=1`;
+  if (door.liveUrl) {
+    const liveUrl = new URL(door.liveUrl);
+    liveUrl.searchParams.set("autoplay", "1");
+    liveUrl.searchParams.set("mute", "1");
+    liveUrl.searchParams.set("controls", "0");
+    liveUrl.searchParams.set("playsinline", "1");
+    frame.src = liveUrl.href;
+  } else {
+    frame.src = `https://www.youtube.com/embed/${encodeURIComponent(door.videoId)}?autoplay=1&mute=1&controls=0&playsinline=1`;
+  }
   screenLive = frame;
   crtScreen.append(frame);
   showStatus("");
@@ -1097,11 +1106,20 @@ function validateCalendarData(data) {
       throw new TypeError(`Door ${door.day} has game metadata but is not game content.`);
     }
     if (door.contentType === "live") {
-      if (typeof door.videoId !== "string" || !/^[A-Za-z0-9_-]{11}$/.test(door.videoId)) {
-        throw new TypeError(`Door ${door.day} needs a valid YouTube video ID for live content.`);
+      if (door.liveUrl !== undefined) {
+        if (typeof door.liveUrl !== "string") {
+          throw new TypeError(`Door ${door.day} needs a valid HTTPS live embed URL.`);
+        }
+        const liveUrl = new URL(door.liveUrl, document.baseURI);
+        if (liveUrl.protocol !== "https:" || liveUrl.hostname !== "camstreamer.com" ||
+          !liveUrl.pathname.startsWith("/embed/") || door.videoId !== undefined) {
+          throw new TypeError(`Door ${door.day} needs a CamStreamer HTTPS embed URL or YouTube video ID.`);
+        }
+      } else if (typeof door.videoId !== "string" || !/^[A-Za-z0-9_-]{11}$/.test(door.videoId)) {
+        throw new TypeError(`Door ${door.day} needs a valid live URL or YouTube video ID.`);
       }
-    } else if (door.videoId !== undefined) {
-      throw new TypeError(`Door ${door.day} has a YouTube video ID but is not live content.`);
+    } else if (door.videoId !== undefined || door.liveUrl !== undefined) {
+      throw new TypeError(`Door ${door.day} has live-stream metadata but is not live content.`);
     }
     if (door.downloadAfterVideo !== undefined &&
       (door.contentType !== "video" || typeof door.downloadAfterVideo !== "string" ||
