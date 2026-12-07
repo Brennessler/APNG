@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17111f">
-  <title>Kassan — 1 kr</title>
+  <title>BAND-ITER — Videobutiken</title>
   <style>
     :root {
       color-scheme: dark;
@@ -546,20 +546,97 @@
     }
 
     .store {
-      grid-template-rows: auto minmax(0, 1fr);
-      gap: 9px;
-      padding: clamp(18px, 5vh, 28px) clamp(28px, 6vw, 44px);
+      grid-template-rows: auto auto minmax(0, 1fr);
+      gap: clamp(4px, .7vh, 8px);
+      padding: clamp(5px, 1.5vh, 14px) clamp(8px, 2.4vw, 28px);
       background: #17111f;
     }
 
+    .game-brand {
+      display: flex;
+      min-width: 0;
+      min-height: 40px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-lockup { min-width: 0; }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .game-title {
+      margin: 0;
+      color: transparent;
+      background: linear-gradient(105deg, #ffe08b 0%, #ffd879 42%, #fff3c2 48%, #f7bd72 53%, #ff72b1 78%, #ef648b 100%);
+      background-size: 220% 100%;
+      background-position: 100% 0;
+      background-clip: text;
+      -webkit-background-clip: text;
+      font: 900 clamp(20px, 3.6vw, 32px)/.95 Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+      letter-spacing: .07em;
+      text-shadow: 0 2px 0 #572843, 0 3px 0 #29182f, 0 0 12px rgba(255, 216, 121, .18);
+      animation: brand-shine 10s ease-in-out infinite;
+    }
+
+    @keyframes brand-shine {
+      0%, 78% { background-position: 100% 0; }
+      92%, 100% { background-position: 0 0; }
+    }
+
+    .vhs-stamp {
+      flex: 0 0 auto;
+      padding: 2px 4px;
+      border: 1px solid rgba(255, 216, 121, .65);
+      color: #ffd879;
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: .8px;
+      transform: rotate(-4deg);
+    }
+
+    .brand-subtitle {
+      margin: 3px 0 0;
+      color: #d7abc3;
+      font-size: clamp(7px, 1vw, 9px);
+      font-weight: 800;
+      letter-spacing: .12em;
+    }
+
+    .sound-toggle {
+      flex: 0 0 auto;
+      min-height: 27px;
+      padding: 4px 7px;
+      border: 1px solid #9a5275;
+      border-radius: 0;
+      background: #2b1d32;
+      color: #f8d7e5;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: .04em;
+      cursor: pointer;
+    }
+
+    .sound-toggle[aria-pressed="true"] {
+      border-color: #9de0c8;
+      color: #b6f0dc;
+      box-shadow: 0 0 8px rgba(157, 224, 200, .22);
+    }
+
+    .sound-toggle:disabled { cursor: not-allowed; opacity: .7; }
+
     .ledger {
-      min-height: 64px;
+      min-height: 54px;
       border: 1px solid #74455f;
       background: #21182c;
       box-shadow: inset 0 0 18px rgba(236, 83, 143, .08), 0 0 12px rgba(236, 83, 143, .12);
     }
 
-    .ledger-cell { padding: 6px 12px; }
+    .ledger-cell { padding: 4px 10px; }
     .ledger-cell + .ledger-cell { border-left: 1px solid #68455f; }
 
     .ledger-label {
@@ -578,8 +655,8 @@
     .legacy-note { color: #c9b5c7; font-size: 10px; }
 
     .layout {
-      grid-template-columns: minmax(140px, .68fr) minmax(250px, 1.32fr);
-      gap: clamp(7px, 1vw, 12px);
+      grid-template-columns: minmax(110px, .68fr) minmax(180px, 1.32fr);
+      gap: clamp(4px, .8vw, 10px);
     }
 
     .counter-panel,
@@ -589,7 +666,7 @@
       background: #241a30;
     }
 
-    .counter-panel { padding: 9px; }
+    .counter-panel { padding: 6px; }
 
     .counter-heading {
       color: #f2d2df;
@@ -607,8 +684,29 @@
     }
 
     .coin {
-      width: min(300px, 100%, 62vh, 42vw);
+      width: min(250px, 100%, 54vh, 36vw);
       max-height: 100%;
+      position: relative;
+    }
+
+    .coin::after {
+      position: absolute;
+      inset: 12%;
+      border-radius: 50%;
+      background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 230, .7) 49%, transparent 62%);
+      clip-path: circle(50%);
+      content: "";
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-130%) rotate(18deg);
+    }
+
+    .coin.tapped::after { animation: coin-glint .42s ease-out; }
+
+    @keyframes coin-glint {
+      0% { opacity: 0; transform: translateX(-130%) rotate(18deg); }
+      24% { opacity: .85; }
+      100% { opacity: 0; transform: translateX(130%) rotate(18deg); }
     }
 
     .coin img {
@@ -621,13 +719,33 @@
 
     .click-float {
       color: #a8eed3;
-      font-size: 17px;
+      font-size: 14px;
       text-shadow: 0 0 7px rgba(90, 229, 194, .55), 1px 1px #17111f;
+    }
+
+    @keyframes float-up {
+      from { opacity: 1; transform: translate(-50%, -20%); }
+      to { opacity: 0; transform: translate(calc(-50% + var(--float-drift)), calc(-20% - var(--float-rise))); }
+    }
+
+    .click-spark {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ffd879;
+      box-shadow: 0 0 7px rgba(255, 216, 121, .8);
+      animation: spark-pop .45s ease-out forwards;
+    }
+
+    @keyframes spark-pop {
+      from { opacity: .95; transform: translate(0, 0) scale(.7); }
+      to { opacity: 0; transform: translate(var(--spark-x), var(--spark-y)) scale(0); }
     }
 
     .click-caption {
       gap: 4px;
-      padding: 7px 3px;
+      padding: 5px 3px;
       border-top: 1px solid #674660;
     }
 
@@ -643,7 +761,7 @@
     .turnover strong { color: #fff0dd; }
 
     .shop-panel {
-      padding: 7px;
+      padding: 5px;
       background: #1d1728;
     }
 
@@ -677,9 +795,9 @@
     .reset-button:hover { background: #60304c; }
 
     .upgrade-list {
-      gap: 6px;
-      padding: 4px 5px 10px 2px;
-      scroll-padding-block: 4px;
+      gap: 4px;
+      padding: 2px 4px 5px 2px;
+      scroll-padding-block: 2px;
       scroll-snap-type: y proximity;
     }
 
@@ -687,9 +805,9 @@
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      gap: 5px;
-      min-height: 72px;
-      padding: 7px 8px;
+      gap: 3px;
+      min-height: 54px;
+      padding: 5px 7px;
       border: 1px solid #61486d;
       background: #2a2237;
       box-shadow: inset 0 0 9px rgba(133, 87, 164, .08);
@@ -715,6 +833,7 @@
       background: #4a4850;
       box-shadow: inset 0 0 9px rgba(0, 0, 0, .3);
       filter: grayscale(1);
+      display: none;
     }
 
     .upgrade.locked > * { visibility: hidden; }
@@ -750,12 +869,45 @@
       min-width: 0;
     }
 
-    .upgrade-effect { color: #9de0c8; font-size: 12px; white-space: nowrap; }
-    .upgrade-price { color: #f4d7ab; font-size: 11px; text-align: right; white-space: normal; }
+    .upgrade-effect { color: #9de0c8; font-size: 10px; white-space: nowrap; }
+    .upgrade-price { color: #f4d7ab; font-size: 9px; text-align: right; white-space: normal; }
+
+    .purchase-flash { animation: purchase-flash .5s ease-out; }
+    .count-pop { animation: count-pop .32s ease-out; }
+    .unlock-flash { animation: unlock-flash .65s ease-out; }
+    .affordable-flash { animation: affordable-flash .55s ease-out; }
+    .income-increase { animation: income-increase .55s ease-out; }
+
+    @keyframes purchase-flash {
+      0% { border-color: #ffe08b; box-shadow: inset 0 0 20px rgba(255, 216, 121, .48), 0 0 12px rgba(255, 216, 121, .6); }
+      100% { border-color: #61486d; box-shadow: inset 0 0 9px rgba(133, 87, 164, .08); }
+    }
+
+    @keyframes count-pop {
+      0% { color: #fff0a8; transform: scale(1.28); }
+      100% { color: #c7a6c8; transform: scale(1); }
+    }
+
+    @keyframes unlock-flash {
+      0% { opacity: .35; transform: translateY(5px); box-shadow: 0 0 18px rgba(255, 216, 121, .65); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes affordable-flash {
+      0% { box-shadow: inset 0 0 18px rgba(255, 216, 121, .45), 0 0 12px rgba(255, 216, 121, .55); }
+      100% { box-shadow: inset 0 0 14px rgba(232, 117, 162, .12), 0 0 8px rgba(232, 117, 162, .2); }
+    }
+
+    @keyframes income-increase {
+      0% { color: #e6fff6; text-shadow: 0 0 9px #66f0c3; transform: scale(1.08); }
+      100% { color: #9de0c8; text-shadow: none; transform: scale(1); }
+    }
 
     .netflix-panel {
+      position: relative;
+      overflow: hidden;
       margin-top: 7px;
-      padding: 9px;
+      padding: 7px;
       border: 2px solid #f277ab;
       background: #431d42;
       color: #fff0dd;
@@ -784,6 +936,62 @@
     .netflix-buy:disabled { background: #63516a; color: #eee0d5; }
     .netflix-status { font-size: 12px; color: #9de0c8; }
 
+    .netflix-victory {
+      margin: 3px 0;
+      color: #fff0a8;
+      font-size: clamp(14px, 2.2vw, 20px);
+      font-weight: 1000;
+      letter-spacing: .06em;
+      text-shadow: 0 0 12px rgba(255, 216, 121, .7);
+    }
+
+    .netflix-finale { animation: netflix-finale .8s ease-out; }
+
+    @keyframes netflix-finale {
+      0% { box-shadow: 0 0 0 rgba(255, 216, 121, 0), inset 0 0 0 rgba(255, 216, 121, 0); }
+      35% { box-shadow: 0 0 28px rgba(255, 216, 121, .95), inset 0 0 30px rgba(255, 216, 121, .46); }
+      100% { box-shadow: 0 0 16px rgba(242, 87, 168, .28), inset 0 0 17px rgba(111, 95, 235, .15); }
+    }
+
+    .netflix-confetti {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .netflix-confetti span {
+      position: absolute;
+      top: -8px;
+      left: var(--confetti-left);
+      width: 5px;
+      height: 8px;
+      background: var(--confetti-color);
+      animation: confetti-fall 1.5s ease-in var(--confetti-delay) forwards;
+    }
+
+    @keyframes confetti-fall {
+      to { opacity: 0; transform: translate(var(--confetti-drift), 90px) rotate(540deg); }
+    }
+
+    .score-gain { animation: score-gain .24s ease-out; }
+    .balance-spent { animation: balance-spent .36s ease-out; }
+    .rate-increase { animation: rate-increase .55s ease-out; }
+
+    @keyframes score-gain {
+      50% { color: #fff0a8; transform: scale(1.04); }
+    }
+
+    @keyframes balance-spent {
+      0% { color: #ff9aaf; }
+      100% { color: #fff0dd; }
+    }
+
+    @keyframes rate-increase {
+      0% { color: #e6fff6; text-shadow: 0 0 10px #66f0c3; transform: translateY(2px); }
+      100% { color: #9de0c8; text-shadow: 0 0 10px rgba(255, 216, 121, .18); transform: translateY(0); }
+    }
+
     .visually-hidden {
       position: absolute;
       width: 1px;
@@ -797,44 +1005,86 @@
     }
 
     @media (max-width: 520px) {
-      .store { padding: 14px clamp(24px, 5vw, 36px); gap: 6px; }
-      .ledger { min-height: 58px; }
-      .ledger-cell { padding: 5px 8px; }
-      .layout { grid-template-columns: minmax(130px, .68fr) minmax(245px, 1.32fr); gap: 5px; }
-      .counter-panel { padding: 6px; }
-      .shop-panel { padding: 4px; }
+      .store { padding: 5px clamp(6px, 2vw, 12px); gap: 4px; }
+      .game-brand { min-height: 35px; }
+      .game-title { font-size: clamp(18px, 5vw, 24px); }
+      .ledger { min-height: 48px; }
+      .ledger-cell { padding: 4px 6px; }
+      .ledger-label { font-size: 9px; }
+      .ledger-value { font-size: clamp(17px, 4vw, 23px); }
+      .layout { grid-template-columns: minmax(100px, .68fr) minmax(160px, 1.32fr); gap: 4px; }
+      .counter-panel { padding: 4px; }
+      .shop-panel { padding: 3px; }
       .shop-heading small { display: none; }
-      .upgrade-list { gap: 5px; }
-      .upgrade { min-height: 70px; padding: 6px; }
-      .upgrade-title { font-size: 12px; }
-      .upgrade-effect { font-size: 11px; }
-      .upgrade-price { font-size: 10px; }
+      .upgrade-list { gap: 3px; padding: 1px 3px 4px 1px; }
+      .upgrade { min-height: 48px; padding: 4px 5px; }
+      .upgrade-title { font-size: 11px; }
+      .upgrade-icon { font-size: 14px; }
+      .upgrade-count { font-size: 9px; }
+      .upgrade-details { gap: 2px 5px; }
+      .upgrade-effect { font-size: 9px; }
+      .upgrade-price { font-size: 8px; }
     }
 
     @media (max-width: 420px) {
       .layout {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: minmax(125px, .65fr) minmax(100px, 1fr);
+        grid-template-rows: minmax(105px, .62fr) minmax(100px, 1fr);
       }
 
-      .coin { width: min(155px, 100%, 36vw); }
+      .coin { width: min(130px, 100%, 36vw); }
       .click-caption { padding: 4px 2px; }
       .click-caption small { display: block; }
     }
 
     @media (max-height: 420px) {
-      .store { gap: 4px; padding: 14px clamp(30px, 6vw, 42px); }
-      .ledger { min-height: 50px; }
-      .counter-panel { padding: 4px; }
-      .shop-panel { padding: 4px; }
-      .coin { width: min(245px, 100%, 58vh, 40vw); }
-      .upgrade-list { gap: 3px; }
-      .upgrade { min-height: 64px; }
+      .store { gap: 3px; padding: 3px 8px; }
+      .game-brand { min-height: 30px; }
+      .game-title { font-size: clamp(17px, 3.6vw, 24px); }
+      .brand-subtitle { margin-top: 1px; font-size: 7px; }
+      .ledger { min-height: 42px; }
+      .ledger-cell { padding: 3px 6px; }
+      .ledger-value { font-size: clamp(16px, 3.5vw, 21px); }
+      .layout { gap: 3px; }
+      .counter-panel { padding: 3px; }
+      .shop-panel { padding: 3px; }
+      .coin { width: min(175px, 100%, 48vh, 31vw); }
+      .click-caption { padding: 3px 2px; }
+      .click-caption strong { font-size: 13px; }
+      .click-caption small { font-size: 9px; }
+      .turnover { padding-top: 3px; font-size: 9px; }
+      .shop-heading { min-height: 27px; margin-bottom: 3px; padding: 3px 5px; font-size: 10px; }
+      .upgrade-list { gap: 2px; }
+      .upgrade { min-height: 43px; padding: 3px 4px; }
+    }
+
+    @media (max-width: 420px) and (max-height: 420px) {
+      .layout {
+        grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+        grid-template-rows: minmax(0, 1fr);
+      }
+
+      .coin { width: min(100px, 28vw); }
+      .counter-heading { font-size: 8px; }
+      .yellow-sticker { font-size: 7px; }
+      .click-caption small { display: none; }
+      .turnover { font-size: 8px; }
     }
   </style>
 </head>
 <body>
   <main class="store" id="store" tabindex="-1">
+    <header class="game-brand">
+      <div class="brand-lockup">
+        <div class="brand-title-row">
+          <h1 class="game-title">BAND-ITER</h1>
+          <span class="vhs-stamp" aria-hidden="true">VHS • 95</span>
+        </div>
+        <p class="brand-subtitle">FRÅN EN KRONA TILL VIDEOIMPERIUM</p>
+      </div>
+      <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="false">LJUD AV</button>
+    </header>
+
     <section class="ledger" aria-label="Butikens ekonomi">
       <div class="ledger-cell">
         <span class="ledger-label">KRONOR</span>
@@ -855,7 +1105,7 @@
         </div>
         <div class="coin-stage" id="coinStage">
           <button class="coin" id="coin" type="button" aria-label="Tjäna 1 krona">
-            <img id="coinImage" src="assets/coin.webp" alt="">
+            <img id="coinImage" src="assets/coin.png" alt="">
           </button>
           <div class="click-effects" id="clickEffects" aria-hidden="true"></div>
         </div>
@@ -878,10 +1128,12 @@
         <div class="upgrade-list" id="upgradeList"></div>
         <section class="netflix-panel" id="netflixPanel" aria-label="Slutmål" hidden>
           <h2 class="netflix-heading">📡 KÖP NETFLIX</h2>
+          <p class="netflix-victory" id="netflixVictory" aria-live="polite" hidden>NETFLIX ÄR DITT!</p>
           <p class="netflix-description" id="netflixDescription">Hela verksamheten. Kontant betalning.</p>
           <p class="netflix-price" id="netflixPrice"></p>
           <button class="netflix-buy" id="netflixBuy" type="button">KÖP NETFLIX</button>
           <p class="netflix-status" id="netflixStatus" hidden></p>
+          <div class="netflix-confetti" id="netflixConfetti" aria-hidden="true"></div>
         </section>
       </section>
     </div>
@@ -938,6 +1190,15 @@
     const coin = el('coin');
     const coinStage = el('coinStage');
     const upgradeList = el('upgradeList');
+    const soundToggle = el('soundToggle');
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    const MAX_CLICK_FLOATS = 6;
+    const MAX_CLICK_PARTICLES = 20;
+    let audioContext = null;
+    let soundEnabled = false;
+    let lastCoinSoundAt = 0;
+    let lastPurchaseSoundAt = 0;
+    let hasRendered = false;
 
     function format(value) {
       return numberFormat.format(Math.floor(Math.max(0, value)));
@@ -945,6 +1206,93 @@
 
     function kronor(value) {
       return `${format(value)} kr`;
+    }
+
+    function setSoundEnabled(enabled) {
+      soundEnabled = enabled;
+      soundToggle.setAttribute('aria-pressed', String(enabled));
+      soundToggle.textContent = enabled ? 'LJUD PÅ' : 'LJUD AV';
+    }
+
+    function toggleSound() {
+      if (!AudioContextConstructor) {
+        soundToggle.disabled = true;
+        soundToggle.textContent = 'LJUD SAKNAS';
+        soundToggle.title = 'Ljud stöds inte av den här webbläsaren.';
+        return;
+      }
+      if (soundEnabled) {
+        setSoundEnabled(false);
+        return;
+      }
+
+      try {
+        if (!audioContext) audioContext = new AudioContextConstructor();
+        audioContext.resume().catch(error => {
+          console.error('Could not enable clicker audio.', error);
+          setSoundEnabled(false);
+          soundToggle.textContent = 'LJUD FEL';
+        });
+        setSoundEnabled(true);
+      } catch (error) {
+        console.error('Could not create clicker audio.', error);
+        setSoundEnabled(false);
+        soundToggle.textContent = 'LJUD FEL';
+      }
+    }
+
+    function playTone(frequency, delay, duration, volume, waveform = 'triangle', endFrequency = frequency) {
+      if (!audioContext || !soundEnabled || audioContext.state !== 'running') return;
+      const start = audioContext.currentTime + delay;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = waveform;
+      oscillator.frequency.setValueAtTime(frequency, start);
+      oscillator.frequency.exponentialRampToValueAtTime(endFrequency, start + duration);
+      gain.gain.setValueAtTime(.0001, start);
+      gain.gain.exponentialRampToValueAtTime(volume, start + .008);
+      gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(start);
+      oscillator.stop(start + duration + .01);
+    }
+
+    function playSound(type) {
+      if (!soundEnabled || !audioContext || audioContext.state !== 'running') return;
+      const now = performance.now();
+      if (type === 'coin') {
+        if (now - lastCoinSoundAt < 55) return;
+        lastCoinSoundAt = now;
+        const pitch = [1180, 1320, 1450][Math.floor(Math.random() * 3)];
+        playTone(pitch, 0, .13, .045, 'triangle', pitch * .68);
+        playTone(pitch * 1.48, .012, .1, .018, 'sine', pitch * .92);
+        return;
+      }
+      if (type === 'purchase') {
+        if (now - lastPurchaseSoundAt < 100) return;
+        lastPurchaseSoundAt = now;
+        playTone(780, 0, .12, .035, 'square', 620);
+        playTone(1040, .1, .15, .035, 'triangle', 1180);
+        return;
+      }
+      if (type === 'unlock') {
+        playTone(660, .03, .12, .025, 'sine', 740);
+        playTone(880, .14, .16, .03, 'sine', 990);
+        return;
+      }
+      if (type === 'victory') {
+        [523, 659, 784, 1047].forEach((frequency, index) => {
+          playTone(frequency, index * .12, .24, .045, 'triangle', frequency * 1.04);
+        });
+      }
+    }
+
+    function triggerAnimation(element, className) {
+      if (!element) return;
+      element.classList.remove(className);
+      void element.offsetWidth;
+      element.classList.add(className);
     }
 
     function clickValue() {
@@ -1093,6 +1441,8 @@
         const unlocked = isUnlocked(index);
         const affordable = state.score >= price;
         const available = state.upgrades[index] < MAX_PURCHASES;
+        const wasAffordable = button.dataset.affordable === 'true';
+        const isAffordable = unlocked && affordable && available;
         const effect = upgrade.kind === 'click'
           ? `+${format(upgrade.effect)} kr/klick`
           : `+${format(upgrade.effect)} kr/s`;
@@ -1100,8 +1450,12 @@
         button.querySelector('[data-role="effect"]').textContent = effect;
         button.querySelector('[data-role="price"]').textContent = `Pris: ${kronor(price)}`;
         button.classList.toggle('locked', !unlocked);
-        button.classList.toggle('affordable', unlocked && affordable && available);
-        button.disabled = !unlocked || !affordable || !available;
+        button.classList.toggle('affordable', isAffordable);
+        button.disabled = !isAffordable;
+        button.dataset.affordable = String(isAffordable);
+        if (hasRendered && !wasAffordable && isAffordable) {
+          triggerAnimation(button, 'affordable-flash');
+        }
         button.setAttribute('aria-label', unlocked
           ? `${upgrade.icon} ${upgrade.name}, ${effect}, pris ${kronor(price)}, äger ${state.upgrades[index]}`
           : 'Låst uppgradering');
@@ -1141,6 +1495,7 @@
         badge.textContent = `${state.achievements[index] ? '✓' : 'LÅST'} • ${name}`;
         badge.classList.toggle('unlocked', state.achievements[index]);
       });
+      hasRendered = true;
     }
 
     function changed() {
@@ -1163,13 +1518,33 @@
       const rect = coinStage.getBoundingClientRect();
       const x = event.detail === 0 ? rect.width / 2 : event.clientX - rect.left;
       const y = event.detail === 0 ? rect.height / 2 : event.clientY - rect.top;
+      const effects = el('clickEffects');
+      const floats = effects.querySelectorAll('.click-float');
+      if (floats.length >= MAX_CLICK_FLOATS) floats[0].remove();
       const float = document.createElement('span');
       float.className = 'click-float';
       float.textContent = `+${format(amount)} kr`;
       float.style.left = `${Math.max(0, Math.min(rect.width, x))}px`;
       float.style.top = `${Math.max(0, Math.min(rect.height, y))}px`;
-      el('clickEffects').append(float);
+      float.style.setProperty('--float-drift', `${(Math.random() * 32 - 16).toFixed(1)}px`);
+      float.style.setProperty('--float-rise', `${(34 + Math.random() * 18).toFixed(1)}px`);
+      effects.append(float);
       float.addEventListener('animationend', () => float.remove(), { once: true });
+
+      const existingSparks = effects.querySelectorAll('.click-spark');
+      const particlesToAdd = Math.min(4, MAX_CLICK_PARTICLES - existingSparks.length);
+      for (let index = 0; index < particlesToAdd; index++) {
+        const angle = Math.random() * Math.PI * 2;
+        const distance = 12 + Math.random() * 22;
+        const spark = document.createElement('span');
+        spark.className = 'click-spark';
+        spark.style.left = `${Math.max(0, Math.min(rect.width, x))}px`;
+        spark.style.top = `${Math.max(0, Math.min(rect.height, y))}px`;
+        spark.style.setProperty('--spark-x', `${(Math.cos(angle) * distance).toFixed(1)}px`);
+        spark.style.setProperty('--spark-y', `${(Math.sin(angle) * distance).toFixed(1)}px`);
+        effects.append(spark);
+        spark.addEventListener('animationend', () => spark.remove(), { once: true });
+      }
 
       coin.style.setProperty('--coin-turn', `${(Math.random() * 10 - 5).toFixed(1)}deg`);
       coin.classList.remove('tapped');
@@ -1181,10 +1556,52 @@
       if (!Number.isInteger(index) || index < 0 || index >= upgrades.length) return;
       const price = upgradeCost(index);
       if (!isUnlocked(index) || state.score < price || state.upgrades[index] >= MAX_PURCHASES) return;
+      const nextWasLocked = index + 1 < upgrades.length && !isUnlocked(index + 1);
       state.score -= price;
       state.upgrades[index]++;
       changed();
       save();
+      const row = upgradeList.querySelector(`[data-upgrade-index="${index}"]`);
+      triggerAnimation(row, 'purchase-flash');
+      triggerAnimation(row && row.querySelector('[data-role="count"]'), 'count-pop');
+      triggerAnimation(el('scoreValue'), 'balance-spent');
+      if (upgrades[index].kind === 'passive') {
+        triggerAnimation(el('rateValue'), 'rate-increase');
+        triggerAnimation(row && row.querySelector('[data-role="effect"]'), 'income-increase');
+      }
+      playSound('purchase');
+      if (nextWasLocked) {
+        const nextRow = upgradeList.querySelector(`[data-upgrade-index="${index + 1}"]`);
+        triggerAnimation(nextRow, 'unlock-flash');
+        playSound('unlock');
+      }
+    }
+
+    function celebrateNetflixPurchase() {
+      const panel = el('netflixPanel');
+      const victory = el('netflixVictory');
+      const confetti = el('netflixConfetti');
+      triggerAnimation(panel, 'netflix-finale');
+      victory.hidden = false;
+      confetti.replaceChildren();
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const colors = ['#ffd879', '#ff72b1', '#9de0c8', '#fff0dd'];
+        for (let index = 0; index < 18; index++) {
+          const piece = document.createElement('span');
+          piece.style.setProperty('--confetti-left', `${Math.random() * 100}%`);
+          piece.style.setProperty('--confetti-color', colors[index % colors.length]);
+          piece.style.setProperty('--confetti-delay', `${Math.random() * .28}s`);
+          piece.style.setProperty('--confetti-drift', `${(Math.random() * 70 - 35).toFixed(1)}px`);
+          confetti.append(piece);
+          piece.addEventListener('animationend', () => piece.remove(), { once: true });
+        }
+      }
+      playSound('victory');
+      setTimeout(() => {
+        victory.hidden = true;
+        panel.classList.remove('netflix-finale');
+        confetti.replaceChildren();
+      }, 2400);
     }
 
     function buyNetflix() {
@@ -1193,12 +1610,17 @@
       state.netflix = true;
       changed();
       save();
+      triggerAnimation(el('scoreValue'), 'balance-spent');
+      celebrateNetflixPurchase();
     }
 
     coin.addEventListener('click', event => {
       const amount = clickValue();
+      const previousScore = state.score;
       earn(amount);
+      if (state.score > previousScore) triggerAnimation(el('scoreValue'), 'score-gain');
       showClickFeedback(event, amount);
+      playSound('coin');
     });
 
     upgradeList.addEventListener('click', event => {
@@ -1207,6 +1629,7 @@
     });
 
     el('netflixBuy').addEventListener('click', buyNetflix);
+    soundToggle.addEventListener('click', toggleSound);
     const resetButton = el('reset');
     let resetConfirmationTimer = null;
     resetButton.addEventListener('click', () => {
