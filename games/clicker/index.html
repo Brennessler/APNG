@@ -553,19 +553,24 @@
     }
 
     .game-brand {
-      display: flex;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       min-width: 0;
       min-height: 40px;
       align-items: center;
-      justify-content: space-between;
       gap: 8px;
     }
 
-    .brand-lockup { min-width: 0; }
+    .brand-lockup {
+      grid-column: 2;
+      min-width: 0;
+      text-align: center;
+    }
 
     .brand-title-row {
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 7px;
     }
 
@@ -577,7 +582,7 @@
       background-position: 100% 0;
       background-clip: text;
       -webkit-background-clip: text;
-      font: 900 clamp(20px, 3.6vw, 32px)/.95 Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+      font: 900 clamp(24px, 4.2vw, 36px)/.95 Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
       letter-spacing: .07em;
       text-shadow: 0 2px 0 #572843, 0 3px 0 #29182f, 0 0 12px rgba(255, 216, 121, .18);
       animation: brand-shine 10s ease-in-out infinite;
@@ -602,12 +607,14 @@
     .brand-subtitle {
       margin: 3px 0 0;
       color: #d7abc3;
-      font-size: clamp(7px, 1vw, 9px);
+      font-size: clamp(8px, 1.1vw, 10px);
       font-weight: 800;
       letter-spacing: .12em;
     }
 
     .sound-toggle {
+      grid-column: 3;
+      justify-self: end;
       flex: 0 0 auto;
       min-height: 27px;
       padding: 4px 7px;
@@ -1007,7 +1014,8 @@
     @media (max-width: 520px) {
       .store { padding: 5px clamp(6px, 2vw, 12px); gap: 4px; }
       .game-brand { min-height: 35px; }
-      .game-title { font-size: clamp(18px, 5vw, 24px); }
+      .game-title { font-size: clamp(20px, 5.2vw, 27px); }
+      .brand-subtitle { font-size: 8px; }
       .ledger { min-height: 48px; }
       .ledger-cell { padding: 4px 6px; }
       .ledger-label { font-size: 9px; }
@@ -1040,8 +1048,8 @@
     @media (max-height: 420px) {
       .store { gap: 3px; padding: 3px 8px; }
       .game-brand { min-height: 30px; }
-      .game-title { font-size: clamp(17px, 3.6vw, 24px); }
-      .brand-subtitle { margin-top: 1px; font-size: 7px; }
+      .game-title { font-size: clamp(19px, 4vw, 26px); }
+      .brand-subtitle { margin-top: 1px; font-size: 8px; }
       .ledger { min-height: 42px; }
       .ledger-cell { padding: 3px 6px; }
       .ledger-value { font-size: clamp(16px, 3.5vw, 21px); }

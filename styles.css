@@ -669,7 +669,8 @@ button {
 }
 
 .screen-game[data-game-id="snake"],
-.screen-game[data-game-id="minesweeper"] {
+.screen-game[data-game-id="minesweeper"],
+.screen-game[data-game-id="clicker"] {
   inset: 6%;
   width: 88%;
   height: 88%;
