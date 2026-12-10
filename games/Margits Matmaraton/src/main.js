@@ -545,6 +545,7 @@ function syncGameMessage() {
 endOk.addEventListener('click', () => {
   if (endDialogTransitioning || game.endingFadeOut) return;
   if (game.endingMessageIndex === 0) {
+    document.getElementById('lucka-11-download').click();
     endDialogTransitioning = true;
     endScreen.classList.add('is-fading-out');
     window.setTimeout(() => {
