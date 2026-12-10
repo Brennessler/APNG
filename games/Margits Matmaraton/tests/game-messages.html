@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <title>Game message tests</title>
+</head>
+<body>
+  <pre id="result">Kör meddelandetester…</pre>
+  <script type="module">
+    import { Game } from '../src/game.js';
+    import { LEVEL_DATA } from '../src/levelData.js';
+    import { isMuted, toggleMute } from '../src/audio.js';
+
+    const result = document.getElementById('result');
+    const assert = (condition, message) => {
+      if (!condition) throw new Error(message);
+    };
+    const createGame = () => {
+      const game = new Game(document.createElement('canvas').getContext('2d'), { debugLevel: true });
+      game._levelData = LEVEL_DATA;
+      game._startLevel(0);
+      return game;
+    };
+
+    try {
+      if (!isMuted()) toggleMute();
+
+      const controlsGame = createGame();
+      controlsGame._state = 'title';
+      controlsGame._introSeen = true;
+      controlsGame.start();
+      assert(controlsGame.gameMessage?.id === 'controls' &&
+        controlsGame.gameMessage.controls.length === 4,
+      'Starting must show all four controls.');
+      controlsGame.update(1 / 60);
+      assert(controlsGame._state === 'title', 'The controls dialog must pause the game.');
+      controlsGame.dismissGameMessage();
+      assert(controlsGame._state === 'playing' && !controlsGame.gameMessage,
+        'Closing the controls dialog must resume the game.');
+
+      const doubleJumpGame = createGame();
+      const player = doubleJumpGame._player;
+      doubleJumpGame._level.powerUps.push({
+        x: Math.floor(player.x / 32),
+        y: Math.floor(player.y / 32),
+        id: 'folk-beer',
+        collected: false
+      });
+      doubleJumpGame._checkPowerUpCollection();
+      assert(doubleJumpGame.gameMessage?.id === 'double-jump',
+        'Collecting the double-jump power-up must show its message.');
+
+      const cigaretteGame = createGame();
+      cigaretteGame._startLevel(2);
+      const cigarettePickup = cigaretteGame._level.abilityPickups[0];
+      assert(cigarettePickup.x === cigaretteGame._level.playerStart.x + 3 &&
+        cigarettePickup.y === cigaretteGame._level.playerStart.y,
+      'The cigarette unlock must be placed near the start of level 3.');
+      cigaretteGame._player.x = cigarettePickup.x * 32;
+      cigaretteGame._player.y = cigarettePickup.y * 32;
+      cigaretteGame._checkAbilityPickups();
+      assert(cigaretteGame.gameMessage?.id === 'cigarette-unlock' &&
+        cigaretteGame._cigaretteThrowUnlocked,
+      'Collecting the level 3 pickup must unlock cigarette throwing and show its message.');
+
+      const megaGame = createGame();
+      megaGame._startLevel(4);
+      megaGame._player.onGround = true;
+      megaGame._player.startMegaTransform();
+      megaGame._megaLandingPending = true;
+      megaGame._player._megaTransforming = false;
+      assert(!megaGame._player.onGround &&
+        !megaGame._tryStartMegaModeLanding() &&
+        !megaGame.gameMessage,
+      'The Mega Margit message must wait while the transformed player is airborne.');
+      megaGame._player.onGround = true;
+      assert(megaGame._tryStartMegaModeLanding() &&
+        megaGame.gameMessage?.id === 'mega-transform',
+      'Landing after the Mega Margit transformation must show its message.');
+
+      result.textContent = [
+        'PASS',
+        controlsGame.gameMessage?.title ?? 'Kontroller visas vid spelstart.',
+        doubleJumpGame.gameMessage.title,
+        cigaretteGame.gameMessage.title,
+        megaGame.gameMessage.title
+      ].join('\n');
+    } catch (error) {
+      result.textContent = `FAIL: ${error.message}`;
+      throw error;
+    }
+  </script>
+</body>
+</html>

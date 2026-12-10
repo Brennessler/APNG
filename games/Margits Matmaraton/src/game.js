@@ -1369,11 +1369,7 @@ export class Game {
     if (this._player.megaMode && Input.justPressed('Space')) this._startMegaThrow();
     const thrownTile = this._player.takeMegaThrowRelease();
     if (thrownTile) this._launchMegaProjectile(thrownTile);
-    if (this._megaLandingPending && !this._player._megaTransforming &&
-        this._player.onGround) {
-      this._megaLandingPending = false;
-      this._startMegaModeLanding();
-    }
+    this._tryStartMegaModeLanding();
     if (!this._player.alive) {
       this._recordDeath();
       return;
@@ -1718,6 +1714,14 @@ export class Game {
       title: 'MEGA-MARGIT HAR TRANSFORMERAT!',
       body: 'Nu tål Margit mer och kan slå ut fiender. Tryck på mellanslag för att kasta rutor hon plockar upp.'
     });
+  }
+
+  _tryStartMegaModeLanding() {
+    if (!this._megaLandingPending || this._player._megaTransforming ||
+        !this._player.onGround) return false;
+    this._megaLandingPending = false;
+    this._startMegaModeLanding();
+    return true;
   }
 
   _advanceMegaPanicSequence() {
@@ -2100,9 +2104,6 @@ export class Game {
       ctx.fillRect(x - 2, y - 58, 4, 58);
       ctx.fillStyle = i <= this._checkpointIndex ? '#56dca1' : '#dcaa43';
       ctx.fillRect(x + 2, y - 58, 22, 16);
-      ctx.fillStyle = '#1b2020';
-      ctx.font = 'bold 9px monospace';
-      ctx.fillText('CP', x + 5, y - 47);
     });
   }
 

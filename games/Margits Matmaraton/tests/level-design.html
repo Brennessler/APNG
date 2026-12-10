@@ -143,6 +143,43 @@ const jumpTo = (game, target, row, doubleJump) => {
 
 try {
   if (!isMuted()) toggleMute();
+  const zoneLabelLevel = new Level({
+    levelIndex: 5,
+    tiles: Array.from({ length: 12 }, () => Array(12).fill(0)),
+    autoSequence: {
+      enabled: true,
+      zones: [
+        { type: 'launch', x: 2, y: 4, width: 1, height: 1 },
+        { type: 'boost', x: 5, y: 4, width: 1, height: 1 }
+      ],
+      sequenceGates: [],
+      props: []
+    }
+  });
+  zoneLabelLevel.levelIndex = 3;
+  const zoneLabelTexts = [];
+  const zoneLabelCanvas = document.createElement('canvas');
+  const zoneLabelContext = zoneLabelCanvas.getContext('2d');
+  const drawText = zoneLabelContext.fillText.bind(zoneLabelContext);
+  zoneLabelContext.fillText = (text, ...args) => {
+    zoneLabelTexts.push(String(text));
+    drawText(text, ...args);
+  };
+  zoneLabelLevel.draw(zoneLabelContext, { x: 0, y: 0 });
+  assert(!zoneLabelTexts.includes('LAUNCH') && !zoneLabelTexts.includes('BOOST'),
+    'Bana 4 must not render launch and boost zone names.');
+
+  const checkpointGame = new Game(document.createElement('canvas').getContext('2d'));
+  checkpointGame._level = { checkpoints: [{ x: 2 }] };
+  let checkpointFlagRects = 0;
+  const checkpointTexts = [];
+  checkpointGame._drawCheckpoints({
+    fillRect() { checkpointFlagRects++; },
+    fillText(text) { checkpointTexts.push(String(text)); }
+  });
+  assert(checkpointFlagRects === 2 && !checkpointTexts.includes('CP'),
+    'Checkpoint flags must remain visible without the CP label.');
+
   await loadCharacterSprites();
   await loadIntroSequenceImages();
   const collectibleCanvas = document.createElement('canvas');

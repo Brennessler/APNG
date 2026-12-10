@@ -197,6 +197,7 @@ export class Player {
     this._megaBaseHeight = this.h;
     this.vx = 0;
     this.vy = 0;
+    this.onGround = false;
     this._walkTimer = 0;
     this._walkFrame = 0;
   }

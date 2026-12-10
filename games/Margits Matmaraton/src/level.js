@@ -694,20 +694,22 @@ export class Level {
       ctx.restore();
     }
 
-    for (const zone of this.autoSequence?.zones ?? []) {
-      const x = (zone.x + zone.width / 2) * TILE_SIZE;
-      const y = zone.y * TILE_SIZE - 18;
-      if (x < camera.x - 48 || x > camera.x + CANVAS_W + 48 ||
-          y < camera.y - 20 || y > camera.y + CANVAS_H + 20) continue;
-      const label = zone.type.toUpperCase();
-      const width = Math.max(50, label.length * 8 + 12);
-      ctx.fillStyle = 'rgba(17,19,26,0.88)';
-      ctx.fillRect(x - width / 2, y - 10, width, 16);
-      ctx.fillStyle = zone.type === 'brake' ? '#f2b84b' : '#f7f1df';
-      ctx.font = 'bold 9px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(label, x, y + 2);
-      ctx.textAlign = 'left';
+    if (this.levelIndex !== 3) {
+      for (const zone of this.autoSequence?.zones ?? []) {
+        const x = (zone.x + zone.width / 2) * TILE_SIZE;
+        const y = zone.y * TILE_SIZE - 18;
+        if (x < camera.x - 48 || x > camera.x + CANVAS_W + 48 ||
+            y < camera.y - 20 || y > camera.y + CANVAS_H + 20) continue;
+        const label = zone.type.toUpperCase();
+        const width = Math.max(50, label.length * 8 + 12);
+        ctx.fillStyle = 'rgba(17,19,26,0.88)';
+        ctx.fillRect(x - width / 2, y - 10, width, 16);
+        ctx.fillStyle = zone.type === 'brake' ? '#f2b84b' : '#f7f1df';
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x, y + 2);
+        ctx.textAlign = 'left';
+      }
     }
 
     this._drawAutoSequenceProps(ctx, camera);
