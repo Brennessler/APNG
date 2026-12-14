@@ -131,7 +131,8 @@ var Game = {  // a modified version of the game loop from my previous boulderdas
         requestAnimationFrame(frame, canvas);
       }
       frame(); // lets get this party started
-      Game.playMusic();
+      if (options.music !== false)
+        Game.playMusic();
     });
   },
 

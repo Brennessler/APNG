@@ -15,7 +15,7 @@
   <div id="racer">
     <div id="hud">
       <span id="speed"            class="hud"><span id="speed_value" class="value">0</span> mph</span>
-      <span id="race_time" class="hud">Time: <span id="race_time_value" class="value">0.0</span></span>
+      <span id="race_time" class="hud"><span id="race_time_label">Time: </span><span id="race_time_value" class="value">0.0</span></span>
       <span id="race_status" class="hud" hidden></span>
     </div>
     <canvas id="canvas">
@@ -24,6 +24,7 @@
       <div id="start-screen" role="region" aria-label="Starta Slayridr">
         <img id="start-art" src="Design/start.webp" alt="Slayridr med jultomten i en släde på en vintrig bana"/>
         <button id="start-button" type="button" disabled>LADDAR SPELET...</button>
+        <button id="free-play-button" type="button" hidden>FRISPEL</button>
         <p id="asset-loading-status" role="status">Laddar spelets resurser...</p>
       </div>
     <div id="race-intro" hidden aria-hidden="true">
@@ -147,10 +148,13 @@
     var raceTime       = 0;
     var gameAssetsLoaded = false;
     var gameStarted    = false;
+    var gameMusicEnabled = window.parent === window;
     var raceStarted    = false;
     var completedLaps  = 0;
     var raceFinished   = false;
     var raceLapLimit   = 2;
+    var gameMode       = 'race';
+    var bestLapTime    = Util.toFloat(Dom.storage.free_play_best_lap, 0);
     var trafficMaxSpeed = segmentLength * 60;
 
     var keyLeft        = false;
@@ -396,6 +400,7 @@
       Dom.get('end-video-error').hidden = true;
       Dom.get('end-screen').hidden = true;
       Dom.get('start-screen').hidden = false;
+      updateStartScreenModes();
       Dom.get('audio-tuning').hidden = true;
       Dom.get('audio-tuning-toggle').hidden = false;
       Dom.get('audio-tuning-toggle').setAttribute('aria-expanded', 'false');
@@ -403,14 +408,41 @@
       reset();
       endSequenceStarted = false;
       engineAudioStarted = false;
-      var music = Dom.get('music');
-      music.currentTime = 0;
-      var playback = music.play();
-      if (playback && playback.catch) {
-        playback.catch(function(error) {
-          console.warn('Background music could not restart at the start screen.', error);
-        });
+      if (gameMusicEnabled) {
+        var music = Dom.get('music');
+        music.currentTime = 0;
+        var playback = music.play();
+        if (playback && playback.catch) {
+          playback.catch(function(error) {
+            console.warn('Background music could not restart at the start screen.', error);
+          });
+        }
       }
+    }
+
+    function updateStartScreenModes() {
+      var freePlayUnlocked = Dom.storage.slayridr_free_play_unlocked === 'true';
+      Dom.get('free-play-button').hidden = !freePlayUnlocked;
+      Dom.toggleClassName('start-screen', 'has-free-play', freePlayUnlocked);
+    }
+
+    function startGame(mode) {
+      if (gameStarted || !gameAssetsLoaded)
+        return;
+      gameMode = mode;
+      Dom.get('race_time_label').textContent = mode === 'free' ? 'Best: ' : 'Time: ';
+      updateHud('race_time', mode === 'free'
+        ? (bestLapTime ? formatTime(bestLapTime) : '--.-')
+        : formatTime(raceTime));
+      keyLeft = keyRight = keyFaster = keySlower = false;
+      Dom.get('start-screen').hidden = true;
+      var raceIntro = Dom.get('race-intro');
+      raceIntro.hidden = false;
+      raceIntro.setAttribute('aria-hidden', 'false');
+      raceIntro.className = '';
+      Dom.get('countdown-frame').hidden = true;
+      startGameAudio();
+      playSequenceSound(gameSounds.start, 'Start audio', beginCountdown);
     }
 
     function showGo() {
@@ -682,17 +714,14 @@
     }
 
     Dom.on('start-button', 'click', function() {
-      if (gameStarted || !gameAssetsLoaded || Dom.get('start-button').disabled)
+      if (Dom.get('start-button').disabled)
         return;
-      keyLeft = keyRight = keyFaster = keySlower = false;
-      Dom.get('start-screen').hidden = true;
-      var raceIntro = Dom.get('race-intro');
-      raceIntro.hidden = false;
-      raceIntro.setAttribute('aria-hidden', 'false');
-      raceIntro.className = '';
-      Dom.get('countdown-frame').hidden = true;
-      startGameAudio();
-      playSequenceSound(gameSounds.start, 'Start audio', beginCountdown);
+      startGame('race');
+    });
+    Dom.on('free-play-button', 'click', function() {
+      if (Dom.get('free-play-button').hidden)
+        return;
+      startGame('free');
     });
     Dom.on('end-video', 'ended', returnToStartScreen);
 
@@ -780,7 +809,13 @@
       if ((position > playerZ) && (startPosition < playerZ)) {
         if (raceStarted) {
           completedLaps++;
-          if (completedLaps >= raceLapLimit) {
+          if (gameMode === 'free') {
+            if (!bestLapTime || raceTime < bestLapTime) {
+              bestLapTime = raceTime;
+              Dom.storage.free_play_best_lap = bestLapTime;
+            }
+            raceTime = 0;
+          } else if (completedLaps >= raceLapLimit) {
             raceFinished = true;
             speed = 0;
             keyLeft = keyRight = keyFaster = keySlower = false;
@@ -789,6 +824,7 @@
             var bestRaceTime = Util.toFloat(Dom.storage.fast_race_time);
             if (!bestRaceTime || raceTime < bestRaceTime)
               Dom.storage.fast_race_time = raceTime;
+            Dom.storage.slayridr_free_play_unlocked = 'true';
             beginEndSequence();
           }
         } else {
@@ -797,7 +833,9 @@
       }
 
       updateHud('speed',            5 * Math.round(speed/500));
-      updateHud('race_time', formatTime(raceTime));
+      updateHud('race_time', gameMode === 'free'
+        ? (bestLapTime ? formatTime(bestLapTime) : '--.-')
+        : formatTime(raceTime));
       updateGameAudio(dt);
       updateVehicleAudio(dt);
     }
@@ -1167,6 +1205,7 @@
 
     Game.run({
       canvas: canvas, render: render, update: update, stats: stats, step: step,
+      music: gameMusicEnabled,
       images: ["background", "sprites"],
       keys: [
         { keys: [KEY.LEFT,  KEY.A], mode: 'down', action: function() { keyLeft   = true;  } },
@@ -1181,6 +1220,7 @@
       ready: function(images) {
         background = images[0];
         sprites    = images[1];
+        Dom.get('mute').hidden = !gameMusicEnabled;
         reset();
         loadAdditionalAssets().then(function() {
           gameAssetsLoaded = true;
@@ -1203,6 +1243,7 @@
       speed = 0;
       playerX = 0;
       raceTime = 0;
+      gameMode = 'race';
       raceStarted = false;
       completedLaps = 0;
       raceFinished = false;
@@ -1221,6 +1262,7 @@
         resetCars();
       }
       updateHud('speed', 0);
+      Dom.get('race_time_label').textContent = 'Time: ';
       updateHud('race_time', formatTime(0));
     }
 
