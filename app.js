@@ -44,6 +44,7 @@ const caseFront = document.querySelector("#case-front");
 const caseCover = document.querySelector("#case-cover");
 const caseMedia = document.querySelector("#case-media");
 const livePresentationLink = document.querySelector("#live-presentation-link");
+const audioPresentationLink = document.querySelector("#audio-presentation-link");
 const deviceView = document.querySelector("#device-view");
 const deviceTitle = document.querySelector("#device-title");
 const tvStack = document.querySelector("#tv-stack");
@@ -96,7 +97,7 @@ let backgroundMusicUserChoice = false;
 let backgroundMusicPausedForExperience = false;
 let backgroundMusicPlayRequest = 0;
 let gameMusicActive = false;
-let audioDownloadStarted = false;
+let audioFollowUpStarted = false;
 const timers = new Map();
 const pendingMediaCancels = new Set();
 const preloadedDoorResources = new Set();
@@ -589,6 +590,8 @@ function clearPlayback() {
     screenLive = null;
   }
   livePresentationLink.hidden = true;
+  audioPresentationLink.hidden = true;
+  audioPresentationLink.removeAttribute("href");
   gameLoading.hidden = true;
   gameError.hidden = true;
   gameError.textContent = "";
@@ -601,7 +604,7 @@ function resetView() {
   cancelPendingMedia();
   clearPlayback();
   currentDoor = null;
-  audioDownloadStarted = false;
+  audioFollowUpStarted = false;
   experience.classList.remove("is-closing", "is-case-open", "is-media-removing");
   caseFront.classList.remove("is-open");
   caseAnimation.hidden = false;
@@ -661,7 +664,7 @@ async function openDoor(door, button) {
   startBackgroundMusicForDoor();
   currentState = STATES.CASE_ZOOMING;
   currentDoor = door;
-  audioDownloadStarted = false;
+  audioFollowUpStarted = false;
   lastFocusedDoor = button;
   markDoorOpened(door.day);
   updateDoorStates();
@@ -1020,6 +1023,15 @@ async function finishVideoPlayback(door, activeState) {
   screenVideo.hidden = true;
   await wait(reducedMotion.matches ? 0 : 1000);
   if (currentDoor !== door || currentState !== activeState) return;
+  if (door.openAfterVideo) {
+    livePresentationLink.href = door.openAfterVideo;
+    livePresentationLink.textContent = `Öppna ${door.title} ↗`;
+    livePresentationLink.setAttribute("aria-label", `Öppna ${door.title} i en ny flik`);
+    livePresentationLink.hidden = false;
+    const destination = new URL(door.openAfterVideo, document.baseURI).href;
+    window.open(destination, "_blank", "noopener,noreferrer");
+    return;
+  }
   if (door.downloadAfterVideo) downloadFile(door.downloadAfterVideo, door.day);
 }
 
@@ -1027,6 +1039,7 @@ async function finishVideoPlayback(door, activeState) {
 async function playRadio(door) {
   tvStack.hidden = true;
   radioView.hidden = false;
+  audioPresentationLink.hidden = true;
   radioImage.src = radioImage.dataset.idleSrc;
   radioCassette.src = radioCassette.dataset.src;
   radioSet.classList.add("is-inserting");
@@ -1129,12 +1142,26 @@ function validateCalendarData(data) {
         !door.downloadAfterVideo.split("/").pop())) {
       throw new TypeError(`Door ${door.day} needs a same-origin relative download path for video content.`);
     }
+    if (door.openAfterVideo !== undefined &&
+      (door.contentType !== "video" || typeof door.openAfterVideo !== "string" ||
+        !door.openAfterVideo || door.openAfterVideo.startsWith("/") ||
+        new URL(door.openAfterVideo, document.baseURI).origin !== location.origin ||
+        !door.openAfterVideo.split("/").pop() || door.downloadAfterVideo !== undefined)) {
+      throw new TypeError(`Door ${door.day} needs a same-origin relative new-tab path for video content.`);
+    }
     if (door.downloadAfterAudio !== undefined &&
       (door.contentType !== "audio" || typeof door.downloadAfterAudio !== "string" ||
         !door.downloadAfterAudio || door.downloadAfterAudio.startsWith("/") ||
         new URL(door.downloadAfterAudio, document.baseURI).origin !== location.origin ||
-        !door.downloadAfterAudio.split("/").pop())) {
+        !door.downloadAfterAudio.split("/").pop() || door.openAfterAudio !== undefined)) {
       throw new TypeError(`Door ${door.day} needs a same-origin relative download path for audio content.`);
+    }
+    if (door.openAfterAudio !== undefined &&
+      (door.contentType !== "audio" || typeof door.openAfterAudio !== "string" ||
+        !door.openAfterAudio || door.openAfterAudio.startsWith("/") ||
+        new URL(door.openAfterAudio, document.baseURI).origin !== location.origin ||
+        !door.openAfterAudio.split("/").pop() || door.downloadAfterAudio !== undefined)) {
+      throw new TypeError(`Door ${door.day} needs a same-origin relative new-tab path for audio content.`);
     }
     if (days.has(door.day)) throw new TypeError(`calendar.json contains day ${door.day} more than once.`);
     days.add(door.day);
@@ -1169,11 +1196,20 @@ screenVideo.addEventListener("ended", () => {
 });
 
 audioPlayer.addEventListener("timeupdate", () => {
-  if (!currentDoor || currentDoor.contentType !== "audio" || !currentDoor.downloadAfterAudio ||
-    audioDownloadStarted || audioPlayer.currentTime < 15 ||
+  if (!currentDoor || currentDoor.contentType !== "audio" ||
+    (!currentDoor.downloadAfterAudio && !currentDoor.openAfterAudio) ||
+    audioFollowUpStarted || audioPlayer.currentTime < 15 ||
     currentState !== STATES.CONTENT_PLAYING) return;
 
-  audioDownloadStarted = true;
+  audioFollowUpStarted = true;
+  if (currentDoor.openAfterAudio) {
+    audioPresentationLink.href = currentDoor.openAfterAudio;
+    audioPresentationLink.textContent = `Öppna ${currentDoor.title} ↗`;
+    audioPresentationLink.setAttribute("aria-label", `Öppna ${currentDoor.title} i en ny flik`);
+    audioPresentationLink.hidden = false;
+    window.open(new URL(currentDoor.openAfterAudio, document.baseURI).href, "_blank", "noopener,noreferrer");
+    return;
+  }
   downloadFile(currentDoor.downloadAfterAudio, currentDoor.day);
 });
 

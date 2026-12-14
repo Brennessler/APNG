@@ -251,6 +251,7 @@ button {
 .shelf-case:focus-visible,
 .experience-close:focus-visible,
 .audio-controls button:focus-visible,
+.audio-presentation-link:focus-visible,
 .reset-button:focus-visible,
 .music-toggle:focus-visible {
   z-index: 3;
@@ -761,18 +762,27 @@ button {
   text-align: center;
 }
 
-.audio-controls button {
+.audio-controls button,
+.audio-presentation-link {
   min-width: 100px;
   padding: 10px 17px;
   border: 1px solid var(--gold);
   border-radius: 999px;
   color: #171b14;
   background: var(--gold);
-  cursor: pointer;
   font-weight: 700;
 }
 
-.audio-controls button:hover {
+.audio-controls button {
+  cursor: pointer;
+}
+
+.audio-presentation-link {
+  text-decoration: none;
+}
+
+.audio-controls button:hover,
+.audio-presentation-link:hover {
   background: #ffe5a7;
 }
 

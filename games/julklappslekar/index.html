@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#17352b">
+    <meta name="description" content="Tre julklappslekar för en grupp runt samma bord.">
+    <title>Julklappslekarna</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="vendor/qrcode-generator.js" defer></script>
+    <script src="paketpanik.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell" id="gift-games">
+      <header class="app-header">
+        <a class="brand" href="./" aria-label="Till spelmenyn">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+        </a>
+        <nav class="header-actions" aria-label="Spelkontroller">
+          <button class="utility-button" id="menu-button" type="button" hidden>Till menyn</button>
+          <button class="utility-button" id="rules-button" type="button" hidden>Regler</button>
+          <button class="sound-button" id="sound-toggle" type="button" aria-pressed="false" aria-label="Slå på ljud">
+            <span aria-hidden="true">♫</span>
+            <span id="sound-label">Ljud av</span>
+          </button>
+        </nav>
+      </header>
+
+      <p class="visually-hidden" id="announcement" role="status" aria-live="polite" aria-atomic="true"></p>
+
+      <main id="main-content">
+        <section class="screen menu-screen" id="screen-menu" aria-labelledby="menu-title">
+          <div class="hero-copy">
+            <p class="eyebrow"><span aria-hidden="true">❄</span> Julklappslekar för hela gänget</p>
+            <h1 id="menu-title">JULKLAPPSLEKARNA</h1>
+            <p class="hero-lead">Tre sätt att dela ut klappar. <strong>En skärm.</strong> Noll förberedelser.</p>
+          </div>
+
+          <div class="game-list" aria-label="Välj en julklappslek">
+            <button class="game-card dice-card" type="button" data-game="dice">
+              <span class="game-icon" aria-hidden="true">🎲</span>
+              <span class="game-copy">
+                <span class="game-name">Julklappsleken</span>
+                <span class="game-description">Slå tärningen och samla eller stjäl paket.</span>
+              </span>
+              <span class="card-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button class="game-card story-card" type="button" data-game="story">
+              <span class="game-icon" aria-hidden="true">📖</span>
+              <span class="game-copy">
+                <span class="game-name">Sagan</span>
+                <span class="game-description">Lyssna och skicka paketen åt vänster eller höger.</span>
+              </span>
+              <span class="card-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button class="game-card panic-menu-card" type="button" data-game="panic">
+              <span class="game-icon" aria-hidden="true">🎁</span>
+              <span class="game-copy">
+                <span class="game-name">Paketpanik</span>
+                <span class="game-description">Skicka paketet. Följ rösten. Överlev bomben!</span>
+              </span>
+              <span class="card-arrow" aria-hidden="true">↗</span>
+            </button>
+          </div>
+
+        </section>
+
+        <section class="screen rules-screen" id="screen-rules" aria-labelledby="rules-title" hidden>
+          <div class="section-heading">
+            <p class="eyebrow" id="rules-game-name"></p>
+            <h1 id="rules-title">Så går det till</h1>
+          </div>
+          <div class="rules-card">
+            <p class="rules-text" id="rules-text"></p>
+            <p class="rules-warning" id="story-audio-warning" role="status" hidden></p>
+          </div>
+          <button class="primary-button" id="start-game" type="button">Börja leken</button>
+          <button class="text-button" id="rules-back" type="button">← Tillbaka till spelen</button>
+        </section>
+
+        <section class="screen game-screen dice-screen" id="screen-dice" aria-labelledby="dice-title" hidden>
+          <div class="game-heading">
+            <p class="eyebrow">Den klassiska julklappsleken</p>
+            <h1 id="dice-title">Julklappsleken</h1>
+          </div>
+          <div class="dice-layout">
+            <section class="dice-play-card" aria-label="Digital tärning">
+              <iframe
+                class="dice-game-frame"
+                id="dice-game-frame"
+                src="assets/Dice-main/index.html?embedded=1"
+                title="Spelbord med en fysisk tärning"
+                allow="autoplay"
+              ></iframe>
+            </section>
+
+            <section class="dice-share-card" aria-labelledby="dice-share-title">
+              <h2 id="dice-share-title">Dela tärningen med andra</h2>
+              <div class="dice-qr" id="dice-qr" aria-live="polite" hidden></div>
+              <p class="share-message" id="dice-share-message"></p>
+              <input class="share-url" id="dice-share-url" type="url" aria-label="Länk till den digitala tärningen" readonly hidden>
+              <button class="secondary-button copy-link-button" id="copy-dice-link" type="button">Kopiera länk</button>
+            </section>
+          </div>
+        </section>
+
+        <section class="screen game-screen story-screen" id="screen-story" aria-labelledby="story-game-title" hidden>
+          <div class="game-heading">
+            <p class="eyebrow">En saga i paketens tecken</p>
+            <h1 id="story-game-title">Sagan</h1>
+          </div>
+          <p class="game-intro">Lyssna tillsammans och skicka paketen när berättelsen säger VÄNSTER eller HÖGER.</p>
+          <article class="story-player-card">
+            <div class="story-audio-visual" id="story-audio-visual" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <p class="story-audio-status" id="story-audio-status" role="status" aria-live="polite">Redo att lyssna</p>
+          <div class="story-progress">
+              <span id="story-progress-label">0:00 / 0:00</span>
+              <progress id="story-progress" max="1" value="0" aria-label="Berättelsens förlopp">0%</progress>
+          </div>
+            <div class="story-audio-controls">
+              <button class="primary-button" id="story-start" type="button">Starta sagan</button>
+              <button class="secondary-button" id="story-pause" type="button" hidden>Pausa</button>
+              <button class="primary-button" id="story-resume" type="button" hidden>Fortsätt</button>
+              <button class="secondary-button" id="story-restart" type="button" hidden>Starta om</button>
+              <button class="secondary-button" id="story-menu" type="button">Tillbaka till menyn</button>
+            </div>
+          </article>
+          <audio id="story-music" src="assets/Cozy Fireplace Jazz.mp3" preload="auto" loop hidden></audio>
+          <audio id="story-narration" src="assets/Story.mp3" preload="auto" hidden></audio>
+        </section>
+
+        <section class="screen game-screen panic-screen" id="screen-panic" aria-label="Paketpanik" hidden>
+          <section class="panic-stage panic-setup" id="panic-stage-prepare" aria-labelledby="panic-title">
+            <p class="eyebrow">En ljudstyrd julklappslek</p>
+            <h1 id="panic-title">PAKETPANIK</h1>
+            <p class="panic-subtitle">Spelet bestämmer i vilken ordning ni får välja julklappar.</p>
+            <div class="panic-card">
+              <p class="panic-player-range"><strong>3–20 spelare</strong></p>
+                <p class="panic-description panic-lead">
+                  Hjälp <strong>KURT-GÖRAN KNALLHATT</strong> att desarmera en bomb i en het potatislek med high stakes och hög puls.
+                </p>
+                <p class="panic-description">
+                  Kurt ger er instruktioner för att övertala bomben till självdesarmering. De påverkar alla spelare eller ger en enskild spelare ett engångsuppdrag.
+                </p>
+                <p class="panic-description">
+                  Spelare som håller i bomben när den sprängs åker ut. Sist kvar i leken får välja paket först.
+                </p>
+                <h2>Ni behöver:</h2>
+              <ul class="panic-needs">
+                  <li>Ett paket per person.</li>
+                  <li>Ett vardagsobjekt, till exempel en fjärrkontroll eller potatis, som agerar bomb.</li>
+                  <li>En telefon med ljudet på.</li>
+              </ul>
+                <p class="panic-duration">Speltiden varierar med antalet spelare. Cirka 4–30 minuter.</p>
+              <p class="panic-audio-warning" id="panic-audio-warning" role="status" hidden>
+                Slå på ljudet med knappen uppe i hörnet för att starta.
+              </p>
+              <button class="primary-button panic-primary" id="panic-prepare-next" type="button">STARTA PAKETPANIK</button>
+            </div>
+            <div id="panic-diagnostics" class="panic-diagnostics" hidden></div>
+          </section>
+
+          <section class="panic-stage panic-setup" id="panic-stage-setup" aria-labelledby="panic-players-title" hidden>
+            <p class="eyebrow">Förbered spelet</p>
+            <h1 id="panic-players-title">VÄLJ ANTAL SPELARE</h1>
+            <div class="panic-card">
+              <div class="panic-player-setting">
+                <button class="stepper-button" id="panic-player-minus" type="button" aria-label="Minska antal spelare">−</button>
+                <output id="panic-player-count" aria-live="polite">6</output>
+                <button class="stepper-button" id="panic-player-plus" type="button" aria-label="Öka antal spelare">+</button>
+              </div>
+              <div class="panic-summary" aria-live="polite">
+                <p><strong id="panic-round-count">5</strong><span>rundor totalt</span></p>
+              </div>
+              <p class="panic-audio-warning" id="panic-setup-audio-warning" role="status" hidden>
+                Slå på ljudet med knappen uppe i hörnet innan ni fortsätter.
+              </p>
+              <button class="primary-button panic-primary" id="panic-start" type="button">FORTSÄTT</button>
+              <button class="text-button" id="panic-setup-back" type="button">← Tillbaka</button>
+            </div>
+          </section>
+
+          <section class="panic-stage panic-loading" id="panic-stage-loading" aria-labelledby="panic-loading-title" hidden>
+            <div class="panic-call-avatar" aria-hidden="true">
+              <span class="panic-call-monogram">KG</span>
+              <span class="panic-call-phone">☎</span>
+            </div>
+            <p class="eyebrow panic-call-eyebrow">Samtal med spelledaren</p>
+            <h1 id="panic-loading-title">Kurt-Göran Knallhatt</h1>
+            <p class="panic-call-status">I samtal · lyssna noga</p>
+            <div class="panic-call-wave" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </section>
+
+          <section class="panic-stage panic-intro" id="panic-stage-intro" aria-labelledby="panic-intro-title" hidden>
+            <p class="eyebrow">Samla spelarna</p>
+            <h1 id="panic-intro-title">ALLA REDO?</h1>
+            <p>Ta fram bomben. Telefonen stannar hos spelledaren.</p>
+            <button class="primary-button panic-primary" id="panic-ready" type="button">JA</button>
+          </section>
+
+          <section class="panic-stage panic-playing" id="panic-stage-playing" aria-labelledby="panic-playing-title" hidden>
+            <p class="eyebrow" id="panic-round-label">Runda 1 av 5</p>
+            <h1 id="panic-playing-title">PAKETPANIK</h1>
+            <p class="panic-players-left"><strong id="panic-active-players">6</strong><span>spelare kvar</span></p>
+            <div class="panic-bomb-art" id="panic-bomb-art" aria-hidden="true">
+              <span class="panic-fuse"></span>
+              <span class="panic-spark">✦</span>
+              <span class="panic-bomb-body"></span>
+            </div>
+            <p class="visually-hidden" id="panic-live-status" role="status" aria-live="polite"></p>
+            <div class="panic-game-controls">
+              <button class="primary-button panic-pause-button" id="panic-pause" type="button">PAUSA</button>
+              <button class="danger-text-button" id="panic-abort" type="button">Avbryt spelet</button>
+            </div>
+            <p class="panic-wake-status" id="panic-wake-status">Håll telefonen upplåst och nära spelarna.</p>
+          </section>
+
+          <section class="panic-stage panic-paused" id="panic-stage-paused" aria-labelledby="panic-paused-title" hidden>
+            <p class="eyebrow">Spelet är pausat</p>
+            <h1 id="panic-paused-title">Ta en paus</h1>
+            <p id="panic-pause-reason">Bombens tid och allt ljud är pausat.</p>
+            <button class="primary-button panic-primary" id="panic-resume" type="button">ÅTERUPPTA</button>
+            <button class="danger-text-button" id="panic-abort-paused" type="button">Avbryt spelet</button>
+          </section>
+
+          <section class="panic-stage panic-explosion" id="panic-stage-explosion" aria-labelledby="panic-explosion-title" hidden>
+            <div class="panic-burst" aria-hidden="true">✹</div>
+            <h1 id="panic-explosion-title">BOOM!</h1>
+            <p>Den som håller bomben åker ut. Om ingen håller den åker den senaste innehavaren ut.</p>
+          </section>
+
+          <section class="panic-stage panic-between" id="panic-stage-between" aria-labelledby="panic-between-title" hidden>
+            <p class="eyebrow">Paketpanik</p>
+            <h1 id="panic-between-title"><span id="panic-between-count">5</span> SPELARE KVAR</h1>
+            <p class="panic-subtitle">Nästa runda börjar när spelledaren säger till.</p>
+            <button class="primary-button panic-primary" id="panic-next-round" type="button">STARTA NÄSTA RUNDA</button>
+            <button class="danger-text-button" id="panic-abort-between" type="button">Avbryt spelet</button>
+          </section>
+
+          <section class="panic-stage panic-final-setup" id="panic-stage-final-setup" aria-labelledby="panic-final-title" hidden>
+            <p class="eyebrow">Sista rundan</p>
+            <h1 id="panic-final-title">FINAL!</h1>
+            <p class="panic-final-subtitle">TVÅ SPELARE. TVÅ PAKET. EN SISTA BOMB.</p>
+            <p>Ta varsitt paket. Skicka båda samtidigt fram och tillbaka.</p>
+            <button class="primary-button panic-primary" id="panic-start-final" type="button">STARTA FINALEN</button>
+            <button class="danger-text-button" id="panic-abort-final" type="button">Avbryt spelet</button>
+          </section>
+
+          <section class="panic-stage panic-finished" id="panic-stage-finished" aria-labelledby="panic-finished-title" hidden>
+            <div class="panic-finish-icon" aria-hidden="true">🎁</div>
+            <h1 id="panic-finished-title">PAKETEN FÅR ÖPPNAS!</h1>
+            <p>Operationen är avslutad. God jul!</p>
+            <div class="panic-finish-actions">
+              <button class="primary-button panic-primary" id="panic-play-again" type="button">SPELA IGEN</button>
+              <button class="secondary-button" id="panic-finished-menu" type="button">TILL JULKLAPPSLEKARNA</button>
+            </div>
+          </section>
+
+          <section class="panic-stage panic-recovery" id="panic-stage-recovery" aria-labelledby="panic-recovery-title" hidden>
+            <p class="eyebrow">Sparat spel</p>
+            <h1 id="panic-recovery-title">Spelet avbröts</h1>
+            <p id="panic-recovery-message"></p>
+            <button class="primary-button panic-primary" id="panic-recovery-action" type="button">FORTSÄTT</button>
+            <button class="danger-text-button" id="panic-recovery-abort" type="button">Avbryt spelet</button>
+          </section>
+
+          <section class="panic-stage panic-gifts" id="panic-stage-gifts" aria-labelledby="panic-gifts-title" hidden>
+            <p class="eyebrow">Paketutdelning</p>
+            <h1 id="panic-gifts-title">Välj paket</h1>
+            <p class="panic-gift-turn" id="panic-gift-turn"></p>
+            <p>Välj ett paket och låt det ligga oöppnat.</p>
+          </section>
+
+          <section class="panic-stage panic-twist" id="panic-stage-twist" aria-labelledby="panic-twist-title" hidden>
+            <p class="eyebrow">Din tur att välja</p>
+            <h1 id="panic-twist-title">Välj ett paket</h1>
+            <div class="panic-twist-actions">
+              <button class="primary-button" id="panic-take-last" type="button">TA SISTA PAKETET</button>
+              <button class="secondary-button" id="panic-steal-package" type="button">STJÄL ETT PAKET</button>
+            </div>
+          </section>
+
+          <section class="panic-stage panic-twist-confirm" id="panic-stage-twist-confirm" aria-labelledby="panic-twist-confirm-title" hidden>
+            <p class="eyebrow">Bekräfta valet</p>
+            <h1 id="panic-twist-confirm-title">Har ni genomfört valet?</h1>
+            <p id="panic-twist-confirm-message"></p>
+            <button class="primary-button panic-primary" id="panic-confirm-twist" type="button">JA, VALET ÄR GENOMFÖRT</button>
+          </section>
+
+          <section class="panic-stage panic-error" id="panic-stage-error" aria-labelledby="panic-error-title" hidden>
+            <p class="eyebrow">Ljudfel</p>
+            <h1 id="panic-error-title">Spelet kan inte starta</h1>
+            <p>Kontrollera att ljudfilerna finns och försök igen.</p>
+            <ul id="panic-missing-assets"></ul>
+            <button class="primary-button panic-primary" id="panic-error-menu" type="button">TILL JULKLAPPSLEKARNA</button>
+          </section>
+        </section>
+      </main>
+
+      <dialog class="app-dialog" id="rules-dialog" aria-labelledby="rules-dialog-title">
+        <div class="dialog-content">
+          <p class="eyebrow">Snabb påminnelse</p>
+          <h2 id="rules-dialog-title">Regler</h2>
+          <p id="rules-dialog-text"></p>
+          <button class="primary-button" id="close-rules-dialog" type="button">Tillbaka till leken</button>
+        </div>
+      </dialog>
+
+      <dialog class="app-dialog confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title">
+        <form method="dialog" class="dialog-content">
+          <p class="eyebrow">Är du säker?</p>
+          <h2 id="confirm-title">Avsluta leken?</h2>
+          <p id="confirm-message"></p>
+          <div class="dialog-actions">
+            <button class="secondary-button" type="submit" value="cancel">Stanna kvar</button>
+            <button class="primary-button" id="confirm-accept" type="submit" value="confirm">Ja, fortsätt</button>
+          </div>
+        </form>
+      </dialog>
+    </div>
+  </body>
+</html>

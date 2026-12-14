@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#101614">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Dice</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js",
+        "three/addons/": "./vendor/addons/",
+        "cannon-es": "./vendor/cannon-es.js"
+      }
+    }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <div id="app">
+    <div id="stage">
+      <canvas id="scene"></canvas>
+      <div id="hint">Tap a die below to throw it</div>
+      <button id="sound" class="icon-btn" aria-label="Sound">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/>
+          <path class="wave" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <path class="mute" d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div id="loading">Preparing dice…</div>
+    </div>
+    <div id="panel">
+      <div id="chart-wrap">
+        <canvas id="chart" aria-label="Probability distribution of the total"></canvas>
+        <div id="chart-info">The distribution of the total appears after a throw</div>
+      </div>
+      <div id="result">
+        <div id="expr">Table is empty</div>
+        <div id="total">—</div>
+      </div>
+      <div id="dice-buttons"></div>
+      <div id="actions">
+        <button id="reroll">Reroll dice</button>
+        <button id="clear">Clear table</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
