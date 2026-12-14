@@ -11,7 +11,8 @@ const BACKGROUND_TRACKS = [
 const GAME_TRACKS = {
   snake: "assets/sound/Carol of the Bells - 8-bit ver.mp3",
   minesweeper: "assets/sound/Winter Wonderland (8-Bit Version).mp3",
-  clicker: "assets/sound/8 Bit Fairytale of New York Remix _ From The Pogues & Kirsty MacColl _ 8 Bit Christmas Music.mp3"
+  clicker: "assets/sound/8 Bit Fairytale of New York Remix _ From The Pogues & Kirsty MacColl _ 8 Bit Christmas Music.mp3",
+  slayridr: "games/slayridr/music/undertale.mp3"
 };
 const STATES = Object.freeze({
   SHELF: "SHELF",
