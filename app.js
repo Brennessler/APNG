@@ -752,21 +752,29 @@ async function playStaticSegment(door, duration, activeState = STATES.DEVICE_LOA
   screenVideo.controls = false;
   screenVideo.src = staticVideoPath;
   screenVideo.load();
-  await waitForMedia(screenVideo, staticVideoPath);
-  if (currentState !== activeState) return false;
-
-  const visualPlayback = screenVideo.play();
-  staticAudio.play().catch((error) => {
-    console.warn(`Static audio could not play for door ${door.day}; continuing with visual static.`, error);
-    if (currentState === STATES.DEVICE_LOADING) {
-      showStatus("Static audio is unavailable; continuing with visual static.");
-    }
-  });
   try {
+    await waitForMedia(screenVideo, staticVideoPath);
+    if (currentState !== activeState) return false;
+
+    const visualPlayback = screenVideo.play();
+    staticAudio.play().catch((error) => {
+      console.warn(`Static audio could not play for door ${door.day}; continuing with visual static.`, error);
+      if (currentState === STATES.DEVICE_LOADING) {
+        showStatus("Static audio is unavailable; continuing with visual static.");
+      }
+    });
     await visualPlayback;
   } catch (error) {
     stopStaticAudio();
-    throw error;
+    screenVideo.pause();
+    screenVideo.removeAttribute("src");
+    screenVideo.load();
+    screenVideo.hidden = true;
+    if (currentState !== activeState) return false;
+    console.warn(`Static video could not play for door ${door.day}; continuing without it.`, error);
+    showStatus("TV static is unavailable; continuing.");
+    await wait(duration);
+    return currentState === activeState;
   }
 
   await wait(duration);
