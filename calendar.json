@@ -22,5 +22,5 @@
   { "day": 21, "title": "Videoklipp", "cover": "assets/tapes/tape-21.webp", "mediaType": "vhs", "contentType": "video", "source": "assets/Content/21/sune.mp4", "downloadAfterVideo": "downloads/lucka-21-tomteguide.png", "destinationView": "vcr" },
   { "day": 22, "title": "Någonting", "cover": "assets/tapes/tape-22.webp", "mediaType": "cassette", "contentType": "audio", "source": "assets/Content/22/Imorgon Börjar Jag.mp3", "openAfterAudio": "games/ikyk/index.html", "destinationView": "radio" },
   { "day": 23, "title": "Varmboga", "cover": "assets/tapes/tape-23.webp", "mediaType": "vhs", "contentType": "video", "source": "assets/Content/23/varmboga.mp4", "downloadAfterVideo": "downloads/lucka-23-varmboga.pdf", "destinationView": "vcr" },
-  { "day": 24, "title": "Julmeddelande från Teamkänslekommittén", "cover": "assets/tapes/tape-24.webp", "mediaType": "vhs", "contentType": "video", "source": "assets/Content/24/28993-372617967_medium.mp4", "destinationView": "vcr" }
+  { "day": 24, "title": "Julmeddelande från Teamkänslekommittén", "cover": "assets/tapes/tape-24.webp", "mediaType": "vhs", "contentType": "video", "source": "https://github.com/Brennessler/APNG/releases/download/calendar-door-24-2026/28993-372617967_medium.mp4", "destinationView": "vcr" }
 ]
